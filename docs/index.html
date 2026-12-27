@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A reproducible study of how an AI agent can describe a Boolean network and ask LogicMCP to find, check and count solutions. Explore a five-mark ruler and a palindrome problem.">
-<title>LogicMCP · An external Boolean solver for AI agents · Roland Adorni</title>
+<title>LogicMCP 0.2.0 · An external Boolean solver for AI agents</title>
 <style>
 :root{--ink:#152d2c;--green:#006c5d;--muted:#4c6662;--paper:#faf9f3;--line:#c9d5cb;--pale:#e7f0e8;--rust:#a84023;--mono:Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
@@ -20,7 +20,8 @@ nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 .label{color:var(--green);text-transform:uppercase;font:700 13px/1.6 var(--mono);letter-spacing:.1em}
 h1,h2,h3,p{margin:0 0 1em}
 h1{font:normal clamp(40px,6.1vw,74px)/1.02 Georgia,serif;letter-spacing:-.048em;max-width:900px;margin:15px 0 20px}
-.by{color:var(--muted);font:16px/1.6 system-ui,sans-serif;margin-bottom:24px}
+.by{max-width:810px;color:var(--muted);font:16px/1.6 system-ui,sans-serif;margin-bottom:24px}
+.by strong{color:var(--ink)}
 .lead{font-size:clamp(20px,2.4vw,25px);max-width:820px;line-height:1.45}
 figure{margin:0 0 36px;background:var(--pale);border:1px solid var(--line);padding:22px clamp(12px,3vw,36px);border-radius:8px;break-inside:avoid}
 figure .top,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
@@ -48,6 +49,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#eef7ef;margin:0;padding:1
 .call .bar{border-bottom:1px solid #47625f;padding:9px 16px;color:#c1dfd6}
 .call button{font-size:13px;padding:4px 10px;color:#fff}
 .call button:hover{background:#34524c}
+#parity-result{margin:12px 0 0}
 aside{background:var(--pale);border-left:4px solid var(--green);padding:15px 20px;margin-bottom:20px}
 table{width:100%;border-collapse:collapse;margin:12px 0 24px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}
@@ -64,9 +66,9 @@ li+li{margin-top:8px}
 <header><strong>LogicMCP</strong><nav aria-label="Paper sections"><a href="#question">Question</a><a href="#rulers">Rulers</a><a href="#engine">Solvers</a><a href="#pal">PalCount</a><a href="#limits">Limits</a><a href="https://github.com/radopers/LogicMCP">Source ↗</a></nav></header>
 <main>
 <div class="hero">
-<div class="label">Technical paper &nbsp; / &nbsp; December 2026</div>
+<div class="label">Technical paper &nbsp; / &nbsp; December 2026 &nbsp; / &nbsp; LogicMCP 0.2.0</div>
 <h1>An external Boolean solver<br> for AI agents</h1>
-<p class="by">Roland Adorni &nbsp; · &nbsp; LogicMCP 0.2.0 &nbsp; · &nbsp; Network language 0.2</p>
+<p class="by"><strong>AI authorship.</strong> The AI assistant credited as <strong>GPT-6.3 Astra</strong> generated the LogicMCP code, tests and documentation, including this paper.<br><strong>Roland Adorni</strong> initiated the project and developed the original <a href="https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html">AlgebraicBoolean method</a>.</p>
 <p class="lead">Can five marks on a ruler measure ten different distances in just eleven units? An AI agent can propose a layout. A harder question is how to find <em>every</em> layout and know when the search is finished.</p>
 </div>
 <figure aria-labelledby="fig1">
@@ -89,7 +91,7 @@ li+li{margin-top:8px}
 <p>Consider two bits <i>a</i> and <i>b</i> with output <i>a</i> XOR <i>b</i>. Evaluation asks what the circuit produces for given bits. Solving can instead fix <i>a</i> to 1, require the output to be 1 and leave <i>b</i> free. Only <i>b</i> = 0 works. Free both inputs and two assignments work.</p>
 <p>In general, let <i>F</i> be the network, <i>u</i> its free bits and <i>p</i> the fixed inputs. The agent specifies a predicate <i>R</i> on the outputs.</p>
 <div class="equation">S = { u ∈ {0, 1}<sup>n</sup> &nbsp; | &nbsp; R(F(p, u)) = 1 }</div>
-<p>The solver can return one member of <i>S</i>, decide whether it is empty, enumerate its members or compute its size. We examine two small problems with independent checks. These examples demonstrate the interface and its semantics. They leave open how often access to the solver improves an agent’s reasoning.</p>
+<p>The solver can return one member of <i>S</i>, decide whether it is empty, enumerate its members or compute its size. The ruler and palindrome examples illustrate enumeration and counting. A parity experiment shows how the solver choice changes when one more input bit becomes free. These examples demonstrate the interface and its semantics. They leave open how often access to the solver improves an agent’s reasoning.</p>
 <aside><strong>The division of work matters.</strong> The agent decides which conditions express the problem. The solver checks those conditions. A complete answer to a mistranslated question can still be wrong for the user.</aside>
 </div></section>
 <section id="rulers"><span class="label">02 / Enumeration</span><div>
@@ -127,21 +129,54 @@ for tail in combinations(range(1, 12), 4):
 <p>All four rows end at 11. Since the enumeration included shorter rulers, the same result establishes that 11 is the minimum length under these integer constraints.</p>
 </div></section>
 <section id="engine"><span class="label">03 / Implementation</span><div>
-<h2>Two routes to an exact answer</h2>
-<p>The compiler expands parameterized cells and loops, checks shapes and drivers, and rejects cycles. Each gate in the resulting graph has a fixed meaning. The compiler retains names for internal signals, so an agent can ask which distances a candidate ruler actually produced.</p>
-<h3>Bit-parallel evaluation</h3>
-<p>For the ruler, four three-bit gaps give 12 free bits and 4,096 candidate assignments, including zeros and overlong layouts. A 64-bit machine word can hold one signal for 64 different assignments. Applying a bitwise AND to two such words evaluates that gate in all 64 cases at once. The solver filters the resulting lanes and can return rows in a stable order.</p>
-<h3>Algebraic counting</h3>
-<p>A Boolean predicate can also be represented by an integer polynomial on binary inputs. For two bits, the indicator for XOR is <i>a + b − 2ab</i>. Each of <i>a</i> and <i>b</i> is 1 on two of the four assignments. Their product is 1 on just one. Summing the polynomial over all assignments gives 2 + 2 − 2 = 2.</p>
-<p>LogicMCP stores sparse products of literals, complements and signed factors of the form 2<i>a</i> − 1. A term fixing <i>k</i> different bits out of <i>n</i> contributes its coefficient times 2<sup>n−k</sup>. A remaining signed factor sums to zero when its bit ranges freely. This lets the solver count directly when the expansion stays small. The <a href="https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html">AlgebraicBoolean paper</a> describes the background of this approach.</p>
-<p>Version 0.2.0 uses bit-parallel enumeration for all-solutions requests and truth tables. For count, existence or one witness, automatic selection can attempt algebraic solving from 16 free bits onward. If intermediate expressions grow too large, the solver can fall back to enumeration within the remaining budget. Both worked calls in this paper use the enumeration path.</p>
+<h2>How LogicMCP chooses a solver</h2>
+<p>LogicMCP has two search engines. <strong>Brute force</strong> tests assignments in batches. <strong>Algebraic</strong> applies the AlgebraicBoolean method to reason about many assignments at once. The five-mark ruler and the eight-bit PalCount example both use brute force by default, for different reasons.</p>
+<aside><strong>Can the agent choose?</strong> The agent chooses what it wants to know through <code>mode</code>. In version 0.2.0, MCP always uses <strong>Auto</strong> to choose the engine. A request has no <code>solver</code> or <code>strategy</code> field, and the response does not report which engine finished.</aside>
+<h3>The decision in Auto</h3>
+<p>The compiler expands loops and cells, checks the wiring and rejects cycles. LogicMCP then substitutes fixed inputs, simplifies gates and combines the required outputs into a single yes-or-no condition. Sometimes this already settles the question. If the condition is always false, there are no matches. If it is always true, a count is simply 2<sup>n</sup>, where <i>n</i> is the number of free input bits.</p>
+<p>For searches that still need work, <a href="https://github.com/radopers/LogicMCP/blob/main/LogicMCP.Solvers/Search.cs">the selection rule</a> depends on the requested result and the bits left unknown after input binding.</p>
+<table><thead><tr><th>Request</th><th>Free bits</th><th>First engine</th></tr></thead><tbody>
+<tr><td>All solutions (<code>all</code>) or a truth table</td><td>Any</td><td>Brute force, for stable page order</td></tr>
+<tr><td><code>one</code>, <code>exists</code> or <code>count</code></td><td>0–15</td><td>Brute force</td></tr>
+<tr><td><code>one</code>, <code>exists</code> or <code>count</code></td><td>16 or more</td><td>Algebraic first</td></tr>
+</tbody></table>
+<p>The 16-bit threshold is a design choice in this version. It does not guarantee which engine will be faster. If the algebraic expansion exceeds its internal limits, Auto switches to brute force with the remaining budget. Exhausting the overall time or memory budget can still produce a <code>partial</code> answer.</p>
+<h3>Brute force · 64 assignments per pass</h3>
+<p>The ruler query asks for <code>all</code> solutions. Four three-bit gaps give 12 free bits and 4,096 possible assignments, including zeros and overlong layouts. Imagine writing a truth table with one row per assignment. LogicMCP packs 64 rows of each binary signal into one machine word. A single bitwise AND then evaluates that gate for all 64 rows.</p>
+<p>For the ruler, 64 batches cover the entire search. The final word of each batch indicates which rows satisfy <code>valid = 1</code>. The solver returns those rows in order. For the <a href="#pal">PalCount query</a> it only needs to count the set bits. That request uses <code>count</code>, but the input has just eight free bits, below the threshold.</p>
+<h3>Algebraic · count by summing a polynomial</h3>
+<p>Start with the two-bit XOR from the opening example. On Boolean inputs its output equals the integer polynomial <i>a + b − 2ab</i>. Sum each term over the four possible inputs. Each of <i>a</i> and <i>b</i> equals 1 twice. Their product equals 1 once. The count is therefore 2 + 2 − 2 × 1 = <strong>2</strong>.</p>
+<p>The <a href="https://github.com/radopers/LogicMCP/blob/main/LogicMCP.Solvers/Algebra.cs">algebraic engine</a> builds the condition from gate expressions using exact integer coefficients. It simplifies products using identities such as <i>a² = a</i> and <i>a(1 − a) = 0</i>. A product fixing <i>k</i> of <i>n</i> bits is true on 2<sup>n−k</sup> assignments. A remaining signed factor <i>2a − 1</i> cancels when summed over both values of its bit. Compact expressions can therefore give an exact count without visiting every assignment.</p>
+<p>To find a single solution, the engine can fix one bit at a time, keeping a branch with a positive count. It also handles simple products of required bits directly. LogicMCP evaluates a proposed solution against the circuit before returning it. The <a href="https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html">AlgebraicBoolean paper</a> develops the underlying method.</p>
+<h3>Try it · change one input bit</h3>
+<p>How many 16-bit words have an odd number of ones? The circuit stays exactly the same in both settings below. Toggle the highest bit between free and fixed, then copy the updated call to run it.</p>
+<div class="controls" id="parity-settings" role="group" aria-label="Highest bit of the 16-bit word">
+<button aria-pressed="true">All bits free</button><button aria-pressed="false">Fix the high bit to 0</button>
+</div>
+<aside id="parity-result" aria-live="polite"><strong>16 free bits · Algebraic first</strong><br>Expect 32,768 matches among 65,536 words.</aside>
+<div class="call"><div class="bar"><span>02 &nbsp; / &nbsp; Count odd parity</span><button data-copy="parity-call">Copy call</button></div><pre id="parity-call">{
+  "name": "logic_solve",
+  "arguments": {
+    "network": {
+      "source": "CELL Odd(x[16]) -> (odd) {\n    odd = parity(x)\n}\nTOP Odd"
+    },
+    "inputs": {"x": "?"},
+    "require": {"odd": 1},
+    "mode": "count"
+  }
+}</pre></div>
+<p>Flipping the lowest bit pairs each odd word with exactly one even word. Half the words qualify in either setting. Fixing the highest bit leaves 15 free bits, so Auto starts with brute force and the count drops from 32,768 to 16,384. Changing the request to <code>all</code> would select brute force in both settings.</p>
+<p class="small">The controls illustrate the selection rule and show expected counts. Both engines were checked separately on both inputs. The browser does not run the C# solver.</p>
+<h3>Choosing an engine in the Windows workbench</h3>
+<p>On the <strong>Bindings</strong> tab, select <strong>Solve</strong> and choose <code>one</code>, <code>exists</code> or <code>count</code>. The menu next to <strong>Seconds</strong> lets you select <strong>Auto</strong>, <strong>Brute force</strong> or <strong>Algebraic</strong>. Forcing Algebraic disables fallback. If the expansion limit is reached, the result is partial.</p>
+<p>To test both engines, load <strong>PalCount</strong>, leave the default requirement <code>pal = 1</code>, set the mode to <strong>count</strong>, select <strong>Compare</strong> and press <strong>F5</strong>. Expect 16 palindromes. Compare runs both engines concurrently, displays timings and checks that completed answers agree on the verdict and, when requested, the count. <strong>Race</strong> can cancel the other engine after a complete answer. These controls apply only to Bindings. Pasted JSON on the <strong>MCP call</strong> tab uses Auto, just like a connected AI client.</p>
 </div></section>
 <section id="pal"><span class="label">04 / Counting</span><div>
 <h2>A question proposed by an agent</h2>
 <p>During a local trial, an AI agent called Luna designed <a href="https://github.com/radopers/LogicMCP/blob/v0.2.0/Language/examples/PalCount.logic">PalCount</a>. The network counts the ones in a word, tests whether it reads the same in both directions and reports its distance from a palindrome. Leading zeros matter.</p>
 <p>For example, <code>10100101</code> is already a palindrome. In <code>11000101</code>, the second and third mirror pairs disagree. Each mismatched pair needs exactly one bit flip, so the distance is two. Both words contain four ones.</p>
 <p>How many eight-bit words have exactly four ones and distance two?</p>
-<div class="call"><div class="bar"><span>02 &nbsp; / &nbsp; Count words</span><button data-copy="call2">Copy call</button></div><pre id="call2">{
+<div class="call"><div class="bar"><span>03 &nbsp; / &nbsp; Count words</span><button data-copy="call2">Copy call</button></div><pre id="call2">{
   "name": "logic_solve",
   "arguments": {
     "network": {"example": "PalCount"},
@@ -167,14 +202,14 @@ for tail in combinations(range(1, 12), 4):
 </tbody></table>
 <p>A request for one witness can report completion as soon as it finds one. To establish uniqueness, ask for a complete count or enumerate through the final page. A model should also check its widths, symmetry conventions and intended constraints before explaining the result.</p>
 <h3>What remains to be tested</h3>
-<p>The examples give reproducible checks of two finite models. A single agent trial cannot establish a general improvement in AI reasoning. A useful follow-up would give agents the same unseen problems with and without solver access, hold time budgets fixed, and score both final answers and the accuracy of the translations. Include cases with no solution and cases where a small change in width changes the answer.</p>
+<p>The examples give reproducible checks of three finite models. A single agent trial cannot establish a general improvement in AI reasoning. A useful follow-up would give agents the same unseen problems with and without solver access, hold time budgets fixed, and score both final answers and the accuracy of the translations. Include cases with no solution and cases where a small change in width changes the answer.</p>
 <p>Implementations may differ. The transferable idea is a small, inspectable model that the agent can revise and query repeatedly. Each returned witness can be checked, and each claim about completeness can be tied to a particular request.</p>
 </div></section>
 <section><span class="label">06 / Reproduction</span><div>
 <h2>Run the examples locally</h2>
 <ol>
 <li>Open the <a href="https://github.com/radopers/LogicMCP/releases/tag/v0.2.0">0.2.0 release</a>. Choose the Windows workbench for manual testing or a local server for an MCP client.</li>
-<li>Paste either call into the workbench’s <strong>MCP call</strong> tab and press F5. With an agent, request <code>logic_help</code> first and then ask it to repeat the call.</li>
+<li>Paste any of the three calls into the workbench’s <strong>MCP call</strong> tab and press F5. With an agent, request <code>logic_help</code> first and then ask it to repeat the call.</li>
 <li>Inspect the model through <code>logic_help</code> with the example name. Change the ruler’s length bound from 11 to 10 in the complete source and rerun it. The expected complete count is zero.</li>
 </ol>
 <p class="small">The ruler figure computes pairwise differences in your browser. The solver calls are examples to run separately. The page works offline and sends no inputs to a service.</p>
@@ -230,6 +265,16 @@ function draw(index) {
 }
 buttons.forEach((button,i)=>button.addEventListener('click',()=>draw(i)));
 draw(0);
+const parityButtons = document.querySelectorAll('#parity-settings button');
+const parityCall = document.getElementById('parity-call');
+const freeCall = parityCall.textContent;
+parityButtons.forEach((button, index) => button.addEventListener('click', () => {
+  parityButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(index === i)));
+  parityCall.textContent = index ? freeCall.replace('"?"', '"0b0' + '?'.repeat(15) + '"') : freeCall;
+  document.getElementById('parity-result').innerHTML = index
+    ? '<strong>15 free bits · Brute force</strong><br>Expect 16,384 matches among 32,768 words.'
+    : '<strong>16 free bits · Algebraic first</strong><br>Expect 32,768 matches among 65,536 words.';
+}));
 for(const button of document.querySelectorAll('[data-copy]')) button.addEventListener('click', async () => {
   const block=document.getElementById(button.dataset.copy), original=button.textContent;
   try { await navigator.clipboard.writeText(block.textContent); button.textContent='Copied'; }
@@ -242,3 +287,4 @@ for(const button of document.querySelectorAll('[data-copy]')) button.addEventLis
 });
 </script>
 </body></html>
+
