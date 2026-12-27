@@ -1,0 +1,57 @@
+(* LogicMCP 0.1. Quoted strings are tokens. Braces mean repetition,
+   brackets mean optional, and parentheses group alternatives.
+
+   UTF-8 source. Names and keywords are case sensitive. Outside tokens,
+   spaces and tabs separate tokens and are otherwise ignored. A double
+   slash starts a comment to the end of the physical line. Ignore blank
+   and comment-only lines. Normalize CRLF and LF to NL. Insert a final
+   NL if absent. Suppress NL inside (...) and [...] but retain it inside
+   {...}. Keep angle-bracket parameter lists on one line.
+
+   Match the longest token first, including .. before . and != before !.
+   The words CELL TOP WIRE FOR IN USE and the built-in names are reserved.
+   Identifiers cannot start with a digit. No trailing commas.
+*)
+
+file        = cell, {cell}, "TOP", name, [arguments], NL ;
+cell        = "CELL", name, [parameters], "(", [ports], ")",
+              "->", "(", ports, ")", block ;
+parameters  = "<", name, {",", name}, ">" ;
+arguments   = "<", static, {",", static}, ">" ;
+ports       = declaration, {",", declaration} ;
+declaration = name, {index} ;
+index       = "[", static, "]" ;
+block       = "{", NL, {statement}, "}", NL ;
+statement   = "WIRE", declaration, NL
+            | name, {index}, "=", expression, NL
+            | "USE", name, {index}, "=", name, [arguments],
+              "(", [values], ")", NL
+            | generator, block ;
+generator   = "FOR", name, "IN", static, "..", static ;
+
+static      = product, {("+" | "-"), product} ;
+product     = atom, {"*", atom} ;
+atom        = number | name | "(", static, ")" | "clog2", "(", static, ")" ;
+
+values      = expression, {",", expression} ;
+expression  = xor, {"#", xor} ;
+xor         = and, {"^", and} ;
+and         = compare, {"&", compare} ;
+compare     = sum, [("==" | "!=" | "<" | "<=" | ">" | ">="), sum] ;
+sum         = unary, {("+" | "-"), unary} ;
+unary       = "!", unary | primary ;
+primary     = number | reference | builtin | array | "(", expression, ")" ;
+reference   = name, {index}, [".", name, {index}], [slice] ;
+slice       = "[", static, ":", static, "]" ;
+array       = "[", expression, (generator, {generator} | {",", expression}), "]" ;
+builtin     = ("all" | "any" | "parity" | "allDistinct"), "(", expression, ")"
+            | ("zext" | "rotr" | "shr"), "(", expression, ",", static, ")"
+            | "cat", "(", expression, ",", expression, ")" ;
+
+(* Lexical productions below have no internal whitespace. *)
+name        = initial, {initial | digit} ;
+initial     = "A"…"Z" | "a"…"z" | "_" ;
+number      = digit, {digit} | "0x", hex, {hex} | "0b", bin, {bin} ;
+hex         = digit | "a"…"f" | "A"…"F" ;
+digit       = "0"…"9" ;
+bin         = "0" | "1" ;

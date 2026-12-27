@@ -1,0 +1,8 @@
+mcp.example.org {
+    handle /mcp {
+        reverse_proxy 127.0.0.1:52742
+    }
+    handle {
+        respond "LogicMCP uses the /mcp endpoint." 404
+    }
+}

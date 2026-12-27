@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="../Language/lib/std.logic" LogicalName="std.logic" />
+  </ItemGroup>
+</Project>

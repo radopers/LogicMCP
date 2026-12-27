@@ -1,0 +1,20 @@
+// G gaps give G+1 marks. Each gap has B bits. Limit includes the endpoint.
+CELL GolombRuler<G, B, Limit>(gap[G][B]) -> (valid, length[B+clog2(G)]) {
+    WIRE mark[G+1][B+clog2(G)]
+    mark[0] = 0
+    FOR i IN 0..G-1 {
+        mark[i+1] = mark[i] + zext(gap[i], B+clog2(G))
+    }
+
+    // Read the distance triangle row by row, shortest spans first.
+    distances = [mark[i+span] - mark[i]
+                 FOR span IN 1..G FOR i IN 0..G-span]
+
+    length = mark[G]
+    positive = all([gap[i] != 0 FOR i IN 0..G-1])
+    unique = allDistinct(distances)
+    valid = positive & unique & (length <= Limit)
+}
+
+// Five marks, four 3-bit gaps, at most 11 units. For BLB's seven marks use <6, 4, 25>.
+TOP GolombRuler<4, 3, 11>

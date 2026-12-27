@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Standard I/O": {
+      "commandName": "Project"
+    },
+    "Local HTTP": {
+      "commandName": "Project",
+      "commandLineArgs": "--http"
+    }
+  }
+}

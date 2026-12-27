@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../LogicMCP.Solvers/LogicMCP.Solvers.csproj" />
+    <EmbeddedResource Include="../Interface/tools.json" LogicalName="tools.json" />
+    <EmbeddedResource Include="../Language/Quickstart.md" LogicalName="quickstart.md" />
+    <EmbeddedResource Include="../Language/LogicMCP.md" LogicalName="language.md" />
+    <EmbeddedResource Include="../Language/Grammar.ebnf" LogicalName="Grammar.ebnf" />
+    <EmbeddedResource Include="../Language/examples/*.logic" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Interface/LogicMCP.md" LogicalName="interface.md" />
+  </ItemGroup>
+</Project>

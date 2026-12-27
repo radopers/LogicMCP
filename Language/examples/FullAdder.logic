@@ -1,0 +1,17 @@
+CELL FullAdder(A, B, Cin) -> (Sum, Cout) {
+    Sum  = A ^ B ^ Cin
+    Cout = (A & B) # (Cin & (A ^ B))
+}
+
+CELL Add<N>(A[N], B[N], Cin) -> (Sum[N], Cout) {
+    WIRE carry[N+1]
+    carry[0] = Cin
+    FOR i IN 0..N-1 {
+        USE F[i] = FullAdder(A[i], B[i], carry[i])
+        Sum[i] = F[i].Sum
+        carry[i+1] = F[i].Cout
+    }
+    Cout = carry[N]
+}
+
+TOP Add<4>

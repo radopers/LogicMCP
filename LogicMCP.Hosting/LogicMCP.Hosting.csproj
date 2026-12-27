@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Both apps host the same tools in process. Neither depends on another executable. -->
+  <ItemGroup>
+    <ProjectReference Include="../LogicMCP.Commands/LogicMCP.Commands.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
+  </ItemGroup>
+</Project>

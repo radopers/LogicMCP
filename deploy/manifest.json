@@ -1,0 +1,27 @@
+{
+  "manifest_version": "0.3",
+  "name": "logicmcp",
+  "display_name": "LogicMCP",
+  "version": "0.2.0",
+  "description": "Solve finite Boolean networks locally on Windows x64. Start with logic_help.",
+  "long_description": "Describe a circuit, leave inputs free and ask for matching assignments, counts or a truth table. Six built-in examples and the language reference are available offline. The bundled server runs over standard I/O without a listening port.",
+  "author": { "name": "Roland Adorni", "url": "https://github.com/radopers" },
+  "license": "MIT",
+  "homepage": "https://radopers.github.io/LogicMCP/",
+  "repository": { "type": "git", "url": "https://github.com/radopers/LogicMCP" },
+  "compatibility": { "platforms": ["win32"] },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/LogicMCP.Server.exe",
+    "mcp_config": { "command": "${__dirname}/server/LogicMCP.Server.exe", "args": [] }
+  },
+  "tools": [
+    {"name": "logic_help", "description": "Read the quickstart, examples, grammar and language reference."},
+    {"name": "logic_validate", "description": "Compile a network and inspect its ports."},
+    {"name": "logic_evaluate", "description": "Compute outputs and internal signals for fixed inputs."},
+    {"name": "logic_solve", "description": "Find, enumerate or count assignments that satisfy output requirements."},
+    {"name": "logic_truth_table", "description": "List inputs and selected signals in pages."},
+    {"name": "logic_analyze", "description": "Inspect structural dependencies on input bits."}
+  ],
+  "keywords": ["boolean", "logic", "solver", "circuits", "truth-table"]
+}

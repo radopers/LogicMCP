@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogicMCP · Command workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182f40;background:#f3f5f5;font:15px/1.5 "Segoe UI",sans-serif}
+header{background:#102d40;color:white}main,.bar{width:min(1240px,95%);margin:auto}
+.bar,.flex,.tools,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bar{padding:17px 0}.brand{font-size:21px;font-weight:650;letter-spacing:-.5px}.brand b{color:#62ddba}.bar small{color:#cedfe7}
+nav{justify-content:flex-start;padding:20px 0}button,select{border:1px solid #b6c6cc;border-radius:6px;background:white;color:#153b50;font:inherit;padding:7px 12px;max-width:100%;cursor:pointer}
+button:hover,select:hover{border-color:#077065}button.active{background:#096154;color:white;border-color:#096154}
+nav select{flex:1;min-width:220px}section,article{background:#fff;border:1px solid #d6dee1;border-radius:12px;padding:20px;min-width:0}
+h1,h2,h3,p{margin:0}h1{font-size:23px}h2{font-size:18px}h3,.label,th{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#4c6674;font-weight:650}
+p{color:#4b6171;margin:9px 0 15px}.layout,.pair,.group{display:grid;gap:16px;grid-template-columns:minmax(310px,2fr) minmax(0,3fr)}.group{grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0}.two,.pair{grid-template-columns:1fr 1fr}
+label{font-size:14px;color:#355364;display:block}label select{display:block;margin-top:5px;width:100%;font-size:15px}
+.badge{font-size:13px;font-weight:600;background:#daf3ea;color:#075d50;padding:4px 10px;border-radius:6px}.warn{color:#864519;background:#ffefd8}
+#answer{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px 8px;border-bottom:1px solid #e4ecee}td{font:15px Consolas,monospace;white-space:nowrap}td b{background:#cdeee3;color:#035f50;padding:3px 2px;border-radius:3px}
+svg{display:block;width:100%;min-width:170px}.tools{margin:22px 0 10px}.tools label{display:flex;align-items:center;gap:6px}.pair article{background:#122e40;border:0;padding:15px;color:#fff}
+pre{font:14px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;color:#d5e9f3;max-height:440px;overflow:auto}.pair h3{color:#94e3cf}.pair button{font-size:13px;padding:4px 10px;background:#204253;border-color:#527687;color:#fff}
+footer{padding:16px 0 35px;font-size:14px;color:#476171}a{color:#076c5f}.help{background:#eff6f5;border-left:3px solid #118274;padding:10px 13px;margin:14px 0 0;font-size:14px}code{font:14px Consolas,monospace}
+@media(max-width:810px){.layout,.pair{grid-template-columns:1fr}section{padding:14px}nav select{flex-basis:100%}.group{gap:6px}label select{padding:6px}.bar small{font-size:12px}}
+</style>
+<header><div class="bar"><span class="brand">Logic<b>MCP</b> &nbsp; / &nbsp; Command workbench</span><small>INTERFACE 0.1 &nbsp; · &nbsp; LANGUAGE 0.2 &nbsp; · &nbsp; OFFLINE DEMO</small></div></header>
+<main>
+<nav><button id="ruler">Golomb ruler</button><button id="adder">Output bits</button><select id="cases" aria-label="Browse reference examples"><option value="">Browse 22 reference calls…</option></select></nav>
+<div class="layout">
+<section><div class="label" id="kind"></div><h1 id="title"></h1><div id="form"></div></section>
+<section aria-live="polite"><div class="flex"><h2 id="summary"></h2><span id="status"></span></div><div id="answer"></div></section>
+</div>
+<div class="tools"><h2>Command &amp; response</h2><label id="inlineLabel"><input type="checkbox" id="inline"> Include source for a portable call</label></div>
+<div class="pair">
+<article><div class="flex"><h3>Tool call</h3><button data-target="request">Copy call</button></div><pre id="request"></pre></article>
+<article><div class="flex"><h3>Expected structuredContent</h3><button data-target="result">Copy result</button></div><pre id="result"></pre></article>
+</div>
+<footer>Two small local calculations and 22 illustrative exchanges. Demo IDs and cursors are placeholders. No server connection. &nbsp; <a href="LogicMCP.md">Interface</a> · <a href="Examples.json">Examples</a> · <a href="tools.json">Schemas</a></footer>
+</main>
+<script type="application/json" id="data">[{"id":"check-GolombRuler","title":"Validate GolombRuler","call":{"name":"logic_validate","arguments":{"network":{"source":"// G gaps give G+1 marks. Each gap has B bits. Limit includes the endpoint.\nCELL GolombRuler\u003cG, B, Limit>(gap[G][B]) -> (valid, length[B+clog2(G)]) {\n    WIRE mark[G+1][B+clog2(G)]\n    mark[0] = 0\n    FOR i IN 0..G-1 {\n        mark[i+1] = mark[i] + zext(gap[i], B+clog2(G))\n    }\n\n    // Read the distance triangle row by row, shortest spans first.\n    distances = [mark[i+span] - mark[i]\n                 FOR span IN 1..G FOR i IN 0..G-span]\n\n    length = mark[G]\n    positive = all([gap[i] != 0 FOR i IN 0..G-1])\n    unique = allDistinct(distances)\n    valid = positive & unique & (length \u003c= Limit)\n}\n\n// Five marks, four 3-bit gaps, at most 11 units. For BLB's seven marks use \u003c6, 4, 25>.\nTOP GolombRuler\u003c4, 3, 11>\n"}}},"expected":{"status":"complete","networkId":"demo-ruler","top":"GolombRuler","inputs":{"gap":[4,3]},"outputs":{"valid":[1],"length":[5]}}},{"id":"rulers","title":"All five-mark rulers","call":{"name":"logic_solve","arguments":{"network":"demo-ruler","inputs":{"gap":"?"},"require":{"valid":1},"mode":"all","select":["length","GolombRuler.mark"]}},"expected":{"status":"complete","mode":"all","verdict":"sat","count":"4","rows":[{"inputs":{"gap":[1,3,5,2]},"values":{"length":11,"GolombRuler.mark":[0,1,4,9,11]}},{"inputs":{"gap":[2,5,1,3]},"values":{"length":11,"GolombRuler.mark":[0,2,7,8,11]}},{"inputs":{"gap":[2,5,3,1]},"values":{"length":11,"GolombRuler.mark":[0,2,7,10,11]}},{"inputs":{"gap":[3,1,5,2]},"values":{"length":11,"GolombRuler.mark":[0,3,4,9,11]}}]}},{"id":"fixed","title":"Fix the first gap to 2","call":{"name":"logic_solve","arguments":{"network":"demo-ruler","inputs":{"gap":[2,"?","?","?"]},"require":{"valid":1},"mode":"all","select":["length","GolombRuler.mark"]}},"expected":{"status":"complete","mode":"all","verdict":"sat","count":"2","rows":[{"inputs":{"gap":[2,5,1,3]},"values":{"length":11,"GolombRuler.mark":[0,2,7,8,11]}},{"inputs":{"gap":[2,5,3,1]},"values":{"length":11,"GolombRuler.mark":[0,2,7,10,11]}}]}},{"id":"one","title":"One ruler of length 11","call":{"name":"logic_solve","arguments":{"network":"demo-ruler","inputs":{"gap":"?"},"require":{"valid":1,"length":11},"mode":"one","select":["length","GolombRuler.mark"]}},"expected":{"status":"complete","mode":"one","verdict":"sat","rows":[{"inputs":{"gap":[1,3,5,2]},"values":{"length":11,"GolombRuler.mark":[0,1,4,9,11]}}]}},{"id":"short","title":"Any valid ruler of length 10?","call":{"name":"logic_solve","arguments":{"network":"demo-ruler","inputs":{"gap":"?"},"require":{"valid":1,"length":10},"mode":"exists"}},"expected":{"status":"complete","mode":"exists","verdict":"unsat"}},{"id":"count","title":"Count without returning rows","call":{"name":"logic_solve","arguments":{"network":"demo-ruler","inputs":{"gap":"?"},"require":{"valid":1},"mode":"count"}},"expected":{"status":"complete","mode":"count","verdict":"sat","count":"4"}},{"id":"page1","title":"Page 1 of 2","call":{"name":"logic_solve","arguments":{"network":"demo-ruler","inputs":{"gap":"?"},"require":{"valid":1},"mode":"all","select":["length","GolombRuler.mark"],"pageSize":2}},"expected":{"status":"partial","mode":"all","verdict":"sat","count":"2","rows":[{"inputs":{"gap":[1,3,5,2]},"values":{"length":11,"GolombRuler.mark":[0,1,4,9,11]}},{"inputs":{"gap":[2,5,1,3]},"values":{"length":11,"GolombRuler.mark":[0,2,7,8,11]}}],"stoppedBy":"page","cursor":"demo-next"}},{"id":"page2","title":"Page 2 of 2","call":{"name":"logic_solve","arguments":{"cursor":"demo-next"}},"expected":{"status":"complete","mode":"all","verdict":"sat","count":"4","rows":[{"inputs":{"gap":[2,5,3,1]},"values":{"length":11,"GolombRuler.mark":[0,2,7,10,11]}},{"inputs":{"gap":[3,1,5,2]},"values":{"length":11,"GolombRuler.mark":[0,3,4,9,11]}}]}},{"id":"timeout","title":"Time limit before a decision","call":{"name":"logic_solve","arguments":{"network":"demo-ruler","inputs":{"gap":"?"},"require":{"valid":1},"mode":"exists","limits":{"timeMs":1}}},"expected":{"status":"partial","stoppedBy":"time","mode":"exists","verdict":"unknown"}},{"id":"invalid","title":"Explain an invalid ruler","call":{"name":"logic_evaluate","arguments":{"network":"demo-ruler","inputs":{"gap":[1,2,3,4]},"select":["valid","length","GolombRuler.positive","GolombRuler.unique","GolombRuler.distances"]}},"expected":{"status":"complete","values":{"valid":0,"length":10,"GolombRuler.positive":1,"GolombRuler.unique":0,"GolombRuler.distances":[1,2,3,4,3,5,7,6,9,10]}}},{"id":"check-Add","title":"Validate Add","call":{"name":"logic_validate","arguments":{"network":{"source":"CELL FullAdder(A, B, Cin) -> (Sum, Cout) {\n    Sum  = A ^ B ^ Cin\n    Cout = (A & B) # (Cin & (A ^ B))\n}\n\nCELL Add\u003cN>(A[N], B[N], Cin) -> (Sum[N], Cout) {\n    WIRE carry[N+1]\n    carry[0] = Cin\n    FOR i IN 0..N-1 {\n        USE F[i] = FullAdder(A[i], B[i], carry[i])\n        Sum[i] = F[i].Sum\n        carry[i+1] = F[i].Cout\n    }\n    Cout = carry[N]\n}\n\nTOP Add\u003c4>\n"}}},"expected":{"status":"complete","networkId":"demo-add","top":"Add","inputs":{"A":[4],"B":[4],"Cin":[1]},"outputs":{"Sum":[4],"Cout":[1]}}},{"id":"carry","title":"Trace a carry","call":{"name":"logic_evaluate","arguments":{"network":"demo-add","inputs":{"A":7,"B":1,"Cin":0},"select":["Sum","Cout","Add.F[2].Cout","Add.carry"]}},"expected":{"status":"complete","values":{"Sum":8,"Cout":0,"Add.F[2].Cout":1,"Add.carry":14}}},{"id":"bits","title":"Mix fixed and free bits","call":{"name":"logic_solve","arguments":{"network":"demo-add","inputs":{"A":"0b1?0?","B":7,"Cin":0},"require":{"Cout":1},"mode":"all"}},"expected":{"status":"complete","mode":"all","verdict":"sat","count":"3","rows":[{"inputs":{"A":9,"B":7,"Cin":0},"values":{"Sum":0,"Cout":1}},{"inputs":{"A":12,"B":7,"Cin":0},"values":{"Sum":3,"Cout":1}},{"inputs":{"A":13,"B":7,"Cin":0},"values":{"Sum":4,"Cout":1}}]}},{"id":"slice","title":"Constrain only two sum bits","call":{"name":"logic_solve","arguments":{"network":"demo-add","inputs":{"A":"?","B":3,"Cin":0},"require":{"Sum[2:1]":2},"mode":"all"}},"expected":{"status":"complete","mode":"all","verdict":"sat","count":"4","rows":[{"inputs":{"A":1,"B":3,"Cin":0},"values":{"Sum":4,"Cout":0}},{"inputs":{"A":2,"B":3,"Cin":0},"values":{"Sum":5,"Cout":0}},{"inputs":{"A":9,"B":3,"Cin":0},"values":{"Sum":12,"Cout":0}},{"inputs":{"A":10,"B":3,"Cin":0},"values":{"Sum":13,"Cout":0}}]}},{"id":"condition","title":"Require a calculated condition","call":{"name":"logic_solve","arguments":{"network":{"source":"CELL Gauge(level[4], enabled) -> (ok) {\n    ok = enabled & (level >= 5) & (level \u003c= 9)\n}\nTOP Gauge\n"},"inputs":{"level":"?","enabled":1},"require":{"ok":1},"mode":"all"}},"expected":{"status":"complete","mode":"all","verdict":"sat","count":"5","rows":[{"inputs":{"level":5,"enabled":1},"values":{"ok":1}},{"inputs":{"level":6,"enabled":1},"values":{"ok":1}},{"inputs":{"level":7,"enabled":1},"values":{"ok":1}},{"inputs":{"level":8,"enabled":1},"values":{"ok":1}},{"inputs":{"level":9,"enabled":1},"values":{"ok":1}}]}},{"id":"counterexample","title":"Can adding zero overflow with carry-in?","call":{"name":"logic_solve","arguments":{"network":"demo-add","inputs":{"A":"?","B":0,"Cin":"?"},"require":{"Cout":1},"mode":"one"}},"expected":{"status":"complete","mode":"one","verdict":"sat","rows":[{"inputs":{"A":15,"B":0,"Cin":1},"values":{"Sum":0,"Cout":1}}]}},{"id":"dependency","title":"What feeds the low sum bits?","call":{"name":"logic_analyze","arguments":{"network":"demo-add","paths":["Sum[1]","Add.F[0].Cout"]}},"expected":{"status":"complete","dependsOn":{"Sum[1]":["A[0]","A[1]","B[0]","B[1]","Cin"],"Add.F[0].Cout":["A[0]","B[0]","Cin"]}}},{"id":"missing","title":"Catch an omitted input","call":{"name":"logic_evaluate","arguments":{"network":"demo-add","inputs":{"A":7,"B":1}}},"expected":{"status":"error","diagnostics":[{"code":"MISSING_INPUT","message":"Cin is required for Add.","pointer":"/inputs","hint":"Specify Cin as 0 or 1."}]}},{"id":"table","title":"Shift and rotate truth table","call":{"name":"logic_truth_table","arguments":{"network":{"source":"// Select a direction and either shift or rotate. K is fixed at compile time.\nCELL WordOps\u003cW, K>(x[W], right, wrap) -> (y[W], single, changedLow) {\n    shifted = mux(right, shl(x, K), shr(x, K))\n    rotated = mux(right, rotl(x, K), rotr(x, K))\n    y = mux(wrap, shifted, rotated)\n    single = oneHot(y)\n    changedLow = (x ^ y)[0]\n}\n\nTOP WordOps\u003c4, 1>\n"},"inputs":{"x":"0b1001","right":"?","wrap":"?"}}},"expected":{"status":"complete","count":"4","rows":[{"inputs":{"x":9,"right":0,"wrap":0},"values":{"y":2,"single":1,"changedLow":1}},{"inputs":{"x":9,"right":0,"wrap":1},"values":{"y":3,"single":0,"changedLow":0}},{"inputs":{"x":9,"right":1,"wrap":0},"values":{"y":4,"single":1,"changedLow":1}},{"inputs":{"x":9,"right":1,"wrap":1},"values":{"y":12,"single":0,"changedLow":1}}]}},{"id":"library","title":"Supply a separate library","call":{"name":"logic_evaluate","arguments":{"network":{"source":"TOP Both\n","libraries":["CELL Both(a, b) -> (y) {\n    y = a & b\n}\n"]},"inputs":{"a":1,"b":0}}},"expected":{"status":"complete","values":{"y":0}}},{"id":"wide","title":"Keep a wide word exact","call":{"name":"logic_evaluate","arguments":{"network":{"source":"TOP mux\u003c64>\n"},"inputs":{"sel":0,"a":"0xfedcba9876543210","b":0}}},"expected":{"status":"complete","values":{"y":"0xfedcba9876543210"}}},{"id":"abc","title":"Verify the fixed abc digest","call":{"name":"logic_evaluate","arguments":{"network":{"source":"// Forward known-answer test for the three ASCII bytes \"abc\".\n// FIPS 180-4 sections 4–6. All word additions wrap at 32 bits.\nCELL Schedule() -> (w[64][32]) {\n    // The padded 512-bit block, most significant word first.\n    w[0] = 0x61626380\n    FOR t IN 1..14 {\n        w[t] = 0\n    }\n    w[15] = 24\n\n    FOR t IN 16..63 {\n        x = w[t-15]\n        y = w[t-2]\n        s0 = rotr(x, 7) ^ rotr(x, 18) ^ shr(x, 3)\n        s1 = rotr(y, 17) ^ rotr(y, 19) ^ shr(y, 10)\n        w[t] = w[t-16] + s0 + w[t-7] + s1\n    }\n}\n\nCELL Round(s[8][32], w[32], k[32]) -> (next[8][32]) {\n    a = s[0]\n    b = s[1]\n    c = s[2]\n    d = s[3]\n    e = s[4]\n    f = s[5]\n    g = s[6]\n    h = s[7]\n\n    choose = (e & f) ^ (!e & g)\n    majority = (a & b) ^ (a & c) ^ (b & c)\n    big0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)\n    big1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)\n    t1 = h + big1 + choose + k + w\n    t2 = big0 + majority\n    next = [t1 + t2, a, b, c, d + t1, e, f, g]\n}\n\nCELL SHA256abc() -> (digest[8][32]) {\n    WIRE state[65][8][32]\n    state[0] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,\n                0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]\n\n    WIRE K[64][32]\n    K = [\n        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,\n        0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,\n        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,\n        0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,\n        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,\n        0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,\n        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,\n        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,\n        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,\n        0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,\n        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,\n        0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,\n        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,\n        0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,\n        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,\n        0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2\n    ]\n\n    USE schedule = Schedule()\n    FOR t IN 0..63 {\n        USE step[t] = Round(state[t], schedule.w[t], K[t])\n        state[t+1] = step[t].next\n    }\n    FOR i IN 0..7 {\n        digest[i] = state[0][i] + state[64][i]\n    }\n}\n\nTOP SHA256abc\n"},"inputs":{}}},"expected":{"status":"complete","values":{"digest":[3128432319,2399260650,1094795486,1571693091,2953011619,2518121116,3021012833,4060091821]}}}]</script>
+<script>
+const $=id=>document.getElementById(id), samples=JSON.parse($('data').textContent);
+const find=id=>samples.find(c=>c.id===id);
+const networks=Object.fromEntries(samples.filter(c=>c.expected.networkId).map(c=>[c.expected.networkId,c.call.arguments.network]));
+const options=(id,title,values,initial)=>'<label>'+title+'<select id="'+id+'">'+values.map(v=>'<option '+(v[0]===initial?'selected':'')+' value="'+v[0]+'">'+v[1]+'</option>').join('')+'</select></label>';
+const range=n=>Array.from({length:n},(_,i)=>i), nums=n=>range(n).map(i=>[i,i]), binary=(n,w)=>n.toString(2).padStart(w,'0');
+for(const c of samples)$('cases').add(new Option(c.call.name.slice(6)+'  /  '+c.title,c.id));
+let view='ruler';
+function show(name){
+ view=name;
+ for(const id of ['ruler','adder']) $(id).className=id===name?'active':'';
+ if(name!=='example')$('cases').value='';
+ $('kind').textContent='logic_solve';
+ $('title').textContent=name==='ruler'?'Five marks in eleven units':'Pick the two middle bits';
+ $('form').innerHTML=name==='ruler'?
+ '<p>Fix any of the four gaps or leave them free. Each gap has three bits. The network checks all ten distances.</p><div class="group">'+range(4).map(i=>options('g'+i,'gap['+i+']',[['?','?'],...nums(8)],'?')).join('')+'</div><div class="group two">'+options('length','Length',[['?','Any ≤ 11'],...nums(12)],'?')+options('mode','Answer',[['all','All solutions'],['one','One solution'],['exists','Exists?'],['count','Count only']],'all')+'</div><div class="help" id="hint"></div>':
+ '<p>The four-bit adder calculates A + B + Cin. Leave A free and require a specific value on Sum[2:1]. The two outer bits are unconstrained.</p><div class="group two">'+options('b','B',nums(16),3)+options('cin','Cin',nums(2),0)+options('slice','Sum[2:1] must equal',range(4).map(i=>[i,binary(i,2)+'  ('+i+')']),2)+options('carry','Cout',[['?','Any'],...nums(2)],'?')+'</div><div class="help" id="hint"></div>';
+ if(name==='example')$('form').innerHTML='';
+ refresh();
+}
+function rulerCase(gap,length,mode){
+ const req={valid:1};if(length!=='?')req.length=+length;
+ const args={network:'demo-ruler',inputs:{gap:gap.every(x=>x==='?')?'?':gap},require:req,mode};
+ if(['all','one'].includes(mode))args.select=['length','GolombRuler.mark'];
+ const rows=[];
+ for(let n=0;n<4096;n++){
+   const g=[n>>9,(n>>6)&7,(n>>3)&7,n&7];
+   if(g.some((x,i)=>!x||(gap[i]!=='?'&&gap[i]!==x)))continue;
+   const mark=[0],ds=new Set();
+   for(const x of g){const m=mark.at(-1)+x;for(const p of mark)ds.add(m-p);mark.push(m)}
+   if(ds.size===10&&mark[4]<=11&&(length==='?'||mark[4]===+length))
+     rows.push({inputs:{gap:g},values:{length:mark[4],'GolombRuler.mark':mark}});
+ }
+ return solve(args,rows)
+}
+function adderCase(B,Cin,bits,carry){
+ const req={'Sum[2:1]':bits};if(carry!=='?')req.Cout=+carry;
+ const args={network:'demo-add',inputs:{A:'?',B,Cin},require:req,mode:'all'};
+ const rows=[];
+ for(let A=0;A<16;A++){
+  const n=A+B+Cin,Sum=n%16,Cout=n>>4;
+  if(((Sum>>1)&3)===bits&&(carry==='?'||Cout===+carry))rows.push({inputs:{A,B,Cin},values:{Sum,Cout}});
+ }
+ return solve(args,rows)
+}
+function solve(args,rows){
+ const mode=args.mode,expected={status:'complete',mode,verdict:rows.length?'sat':'unsat'};
+ if(['all','count'].includes(mode))expected.count=String(rows.length);
+ if(['all','one'].includes(mode))expected.rows=mode==='all'?rows:rows.slice(0,1);
+ return {call:{name:'logic_solve',arguments:args},expected}
+}
+function marks(list){
+ return '<svg viewBox="0 0 300 40" role="img" aria-label="Marks '+list.join(', ')+'"><path d="M12 34H287" stroke="#94a6ae"/>'+range(12).map(i=>{
+ const x=12+25*i;return list.includes(i)?'<text x="'+x+'" y="13" font-size="13" fill="#075d50" text-anchor="middle">'+i+'</text><path d="M'+x+' 17V35" stroke="#087564" stroke-width="3"/>':'<path d="M'+x+' 28V34" stroke="#94a6ae"/>'
+ }).join('')+'</svg>'
+}
+function table(head,rows){return '<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function refresh(){
+ let c;
+ if(view==='ruler'){
+  const gaps=range(4).map(i=>$('g'+i).value==='?'?'?':+$('g'+i).value);
+  const k=gaps.filter(v=>v==='?').length*3;
+  c=rulerCase(gaps,$('length').value,$('mode').value);
+  $('hint').textContent=k+' free bits · '+(2**k).toLocaleString('en-US')+' candidates. Always require valid = 1. Try fixing gap[0] to 2.';
+ }else if(view==='adder'){
+  c=adderCase(+$('b').value,+$('cin').value,+$('slice').value,$('carry').value);
+  $('hint').textContent='The highlighted bits must read '+binary(+$('slice').value,2)+'. The request uses the decimal value '+$('slice').value+'.';
+ }else{
+  c=find($('cases').value);
+  $('kind').textContent=c.call.name;
+  $('title').textContent=c.title;
+  $('form').innerHTML='<p>Reference exchange · read only</p><div class="help"></div>';
+  const notes={page1:'Two rows so far. Continue with the cursor in Page 2.',page2:'Two new rows finish the list. The count includes both pages.',timeout:'Example interruption. No conclusion is possible.',missing:'Fix Cin explicitly. An omitted port is a binding error.',abc:'A fixed forward check of the message abc. No input ports.',condition:'The circuit calculates the range test. The tool requires ok = 1.',slice:'Try Output bits above to vary this condition.'};
+  $('form').lastChild.textContent=notes[c.id]||'Inspect the complete tool call and its expected result below. Choose a different example from the menu to compare.';
+ }
+ const r=c.expected, rows=r.rows||[], a=c.call.arguments, net=networks[a.network];
+ $('inlineLabel').style.display=net?'flex':'none';
+ const call=net&&$('inline').checked?{...c.call,arguments:{...a,network:net}}:c.call;
+ $('request').textContent=JSON.stringify(call,null,2);
+ $('result').textContent=JSON.stringify(r,null,2);
+ $('status').className=r.status==='complete'?'badge':'badge warn';
+ $('status').textContent=[r.status,r.verdict,r.stoppedBy].filter(Boolean).join(' · ');
+ $('summary').textContent=r.count!==undefined?r.count+(r.status==='partial'?' so far':c.call.name==='logic_truth_table'?' assignments':' solutions'):r.mode==='one'&&rows.length?'One witness':r.verdict==='sat'?'A solution exists':r.verdict==='unsat'?'No solution':'Expected response';
+ let html='';
+ if(rows.length&&rows[0].values['GolombRuler.mark'])html=table(['Gaps','Mark positions'],rows.map(x=>[x.inputs.gap.join(' '),marks(x.values['GolombRuler.mark'])]));
+ else if(rows.length&&'Sum' in rows[0].values)html=table(['A','B','Cin','Sum','Binary','Cout'],rows.map(x=>{
+  let b=binary(x.values.Sum,4);if(a.require&&'Sum[2:1]' in a.require)b=b[0]+'<b>'+b.slice(1,3)+'</b>'+b[3];
+  return [x.inputs.A,x.inputs.B,x.inputs.Cin,x.values.Sum,b,x.values.Cout]
+ }));
+ else if(rows.length)html=table(['Inputs','Values'],rows.map(x=>[JSON.stringify(x.inputs),JSON.stringify(x.values)]));
+ else if(r.verdict==='unsat')html='<p>All candidates were ruled out within the declared domain.</p>';
+ else if(r.verdict==='sat')html='<p>This mode returns no individual assignments.</p>';
+ else if(r.diagnostics)html='<p>'+r.diagnostics[0].message+' '+r.diagnostics[0].hint+'</p>';
+ else if(r.networkId)html='<p>Network ID &nbsp; <code>'+r.networkId+'</code></p>'+table(['Port','Shape'],[...Object.entries(r.inputs),...Object.entries(r.outputs)].map(([n,v])=>[n,'['+v.join('][')+']']));
+ else if(c.id==='abc')html='<p>Digest in hexadecimal</p><code style="overflow-wrap:anywhere">'+r.values.digest.map(x=>x.toString(16).padStart(8,'0')).join('')+'</code>';
+ else if(r.values||r.dependsOn)html=table(['Path','Result'],Object.entries(r.values||r.dependsOn).map(([k,v])=>[k,JSON.stringify(v)]));
+ else html='<p>Incomplete search. A timeout cannot establish absence.</p>';
+ $('answer').innerHTML=html;
+}
+$('ruler').onclick=()=>show('ruler');
+$('adder').onclick=()=>show('adder');
+$('cases').onchange=()=>show($('cases').value?'example':'ruler');
+$('form').onchange=refresh;
+$('inline').onchange=refresh;
+document.querySelectorAll('[data-target]').forEach(button=>button.onclick=async()=>{
+ const block=$(button.dataset.target),original=button.textContent;
+ try{await navigator.clipboard.writeText(block.textContent);button.textContent='Copied'}
+ catch{const range=document.createRange();range.selectNodeContents(block);getSelection().removeAllRanges();getSelection().addRange(range);button.textContent='Press Ctrl+C'}
+ setTimeout(()=>button.textContent=original,1700);
+});
+show('ruler');
+</script>
+</html>

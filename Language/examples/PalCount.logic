@@ -1,0 +1,32 @@
+// Palindrome checker with population count and distance-to-palindrome outputs.
+// K mirror pairs give 2K input bits; distance counts the mismatched pairs.
+// Design: Luna, validated by Astra (12-25).
+// N(2K, M, D) = C(K, D) * C(K-D, (M-D)/2) * 2^D, zero when M - D is odd.
+
+CELL Pop2(g[2]) -> (p[2]) {
+    p = zext(g[0], 2) + zext(g[1], 2)
+}
+
+CELL PalCount<K>(in[2*K]) -> (count[clog2(2*K + 1)], pal, distance[clog2(K + 1)]) {
+    // Each Pop2 counts two adjacent bits. Sum these counts for the whole word.
+    WIRE s[K+1][clog2(2*K + 1)]
+    s[0] = 0
+    FOR i IN 0..K-1 {
+        s[i+1] = s[i] + zext(Pop2(in[2*i+1:2*i]), clog2(2*K + 1))
+    }
+    count = s[K]
+
+    // Palindrome flag: every mirror pair must match.
+    pal = all([in[i] == in[2*K-1-i] FOR i IN 0..K-1])
+
+    // Distance to nearest palindrome = number of mismatched pairs.
+    WIRE d[K+1][clog2(K + 1)]
+    d[0] = 0
+    FOR j IN 0..K-1 {
+        d[j+1] = d[j] + zext(in[j] ^ in[2*K-1-j], clog2(K + 1))
+    }
+    distance = d[K]
+}
+
+// 8-bit default; switch to <8> for the 16-bit histogram experiments.
+TOP PalCount<4>

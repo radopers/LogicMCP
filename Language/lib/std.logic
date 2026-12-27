@@ -1,0 +1,23 @@
+// LogicMCP 0.2 standard library. The host supplies this source once.
+
+// Zero selects a. One selects b.
+CELL mux<W>(sel, a[W], b[W]) -> (y[W]) {
+    FOR i IN 0..W-1 {
+        y[i] = (!sel & a[i]) # (sel & b[i])
+    }
+}
+
+// x & (x - 1) clears the lowest set bit. Exclude zero itself.
+CELL oneHot<W>(x[W]) -> (ok) {
+    ok = any(x) & ((x & (x - 1)) == 0)
+}
+
+// Each word after the first must differ from every earlier word.
+CELL allDistinct<N, W>(x[N][W]) -> (ok) {
+    WIRE fresh[N]
+    fresh[0] = 1
+    FOR j IN 1..N-1 {
+        fresh[j] = all([x[i] != x[j] FOR i IN 0..j-1])
+    }
+    ok = all(fresh)
+}

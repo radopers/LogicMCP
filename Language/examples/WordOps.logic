@@ -1,0 +1,10 @@
+// Select a direction and either shift or rotate. K is fixed at compile time.
+CELL WordOps<W, K>(x[W], right, wrap) -> (y[W], single, changedLow) {
+    shifted = mux(right, shl(x, K), shr(x, K))
+    rotated = mux(right, rotl(x, K), rotr(x, K))
+    y = mux(wrap, shifted, rotated)
+    single = oneHot(y)
+    changedLow = (x ^ y)[0]
+}
+
+TOP WordOps<4, 1>

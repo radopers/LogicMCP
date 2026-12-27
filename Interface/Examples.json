@@ -1,0 +1,1023 @@
+[
+  {
+    "id": "check-GolombRuler",
+    "title": "Validate GolombRuler",
+    "call": {
+      "name": "logic_validate",
+      "arguments": {
+        "network": {
+          "source": "// G gaps give G+1 marks. Each gap has B bits. Limit includes the endpoint.\nCELL GolombRuler<G, B, Limit>(gap[G][B]) -> (valid, length[B+clog2(G)]) {\n    WIRE mark[G+1][B+clog2(G)]\n    mark[0] = 0\n    FOR i IN 0..G-1 {\n        mark[i+1] = mark[i] + zext(gap[i], B+clog2(G))\n    }\n\n    // Read the distance triangle row by row, shortest spans first.\n    distances = [mark[i+span] - mark[i]\n                 FOR span IN 1..G FOR i IN 0..G-span]\n\n    length = mark[G]\n    positive = all([gap[i] != 0 FOR i IN 0..G-1])\n    unique = allDistinct(distances)\n    valid = positive & unique & (length <= Limit)\n}\n\n// Five marks, four 3-bit gaps, at most 11 units. For BLB's seven marks use <6, 4, 25>.\nTOP GolombRuler<4, 3, 11>\n"
+        }
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "networkId": "demo-ruler",
+      "top": "GolombRuler",
+      "inputs": {
+        "gap": [
+          4,
+          3
+        ]
+      },
+      "outputs": {
+        "valid": [
+          1
+        ],
+        "length": [
+          5
+        ]
+      }
+    }
+  },
+  {
+    "id": "rulers",
+    "title": "All five-mark rulers",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": "?"
+        },
+        "require": {
+          "valid": 1
+        },
+        "mode": "all",
+        "select": [
+          "length",
+          "GolombRuler.mark"
+        ]
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "all",
+      "verdict": "sat",
+      "count": "4",
+      "rows": [
+        {
+          "inputs": {
+            "gap": [
+              1,
+              3,
+              5,
+              2
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              1,
+              4,
+              9,
+              11
+            ]
+          }
+        },
+        {
+          "inputs": {
+            "gap": [
+              2,
+              5,
+              1,
+              3
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              2,
+              7,
+              8,
+              11
+            ]
+          }
+        },
+        {
+          "inputs": {
+            "gap": [
+              2,
+              5,
+              3,
+              1
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              2,
+              7,
+              10,
+              11
+            ]
+          }
+        },
+        {
+          "inputs": {
+            "gap": [
+              3,
+              1,
+              5,
+              2
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              3,
+              4,
+              9,
+              11
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "fixed",
+    "title": "Fix the first gap to 2",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": [
+            2,
+            "?",
+            "?",
+            "?"
+          ]
+        },
+        "require": {
+          "valid": 1
+        },
+        "mode": "all",
+        "select": [
+          "length",
+          "GolombRuler.mark"
+        ]
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "all",
+      "verdict": "sat",
+      "count": "2",
+      "rows": [
+        {
+          "inputs": {
+            "gap": [
+              2,
+              5,
+              1,
+              3
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              2,
+              7,
+              8,
+              11
+            ]
+          }
+        },
+        {
+          "inputs": {
+            "gap": [
+              2,
+              5,
+              3,
+              1
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              2,
+              7,
+              10,
+              11
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "one",
+    "title": "One ruler of length 11",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": "?"
+        },
+        "require": {
+          "valid": 1,
+          "length": 11
+        },
+        "mode": "one",
+        "select": [
+          "length",
+          "GolombRuler.mark"
+        ]
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "one",
+      "verdict": "sat",
+      "rows": [
+        {
+          "inputs": {
+            "gap": [
+              1,
+              3,
+              5,
+              2
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              1,
+              4,
+              9,
+              11
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "short",
+    "title": "Any valid ruler of length 10?",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": "?"
+        },
+        "require": {
+          "valid": 1,
+          "length": 10
+        },
+        "mode": "exists"
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "exists",
+      "verdict": "unsat"
+    }
+  },
+  {
+    "id": "count",
+    "title": "Count without returning rows",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": "?"
+        },
+        "require": {
+          "valid": 1
+        },
+        "mode": "count"
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "count",
+      "verdict": "sat",
+      "count": "4"
+    }
+  },
+  {
+    "id": "page1",
+    "title": "Page 1 of 2",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": "?"
+        },
+        "require": {
+          "valid": 1
+        },
+        "mode": "all",
+        "select": [
+          "length",
+          "GolombRuler.mark"
+        ],
+        "pageSize": 2
+      }
+    },
+    "expected": {
+      "status": "partial",
+      "mode": "all",
+      "verdict": "sat",
+      "count": "2",
+      "rows": [
+        {
+          "inputs": {
+            "gap": [
+              1,
+              3,
+              5,
+              2
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              1,
+              4,
+              9,
+              11
+            ]
+          }
+        },
+        {
+          "inputs": {
+            "gap": [
+              2,
+              5,
+              1,
+              3
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              2,
+              7,
+              8,
+              11
+            ]
+          }
+        }
+      ],
+      "stoppedBy": "page",
+      "cursor": "demo-next"
+    }
+  },
+  {
+    "id": "page2",
+    "title": "Page 2 of 2",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "cursor": "demo-next"
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "all",
+      "verdict": "sat",
+      "count": "4",
+      "rows": [
+        {
+          "inputs": {
+            "gap": [
+              2,
+              5,
+              3,
+              1
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              2,
+              7,
+              10,
+              11
+            ]
+          }
+        },
+        {
+          "inputs": {
+            "gap": [
+              3,
+              1,
+              5,
+              2
+            ]
+          },
+          "values": {
+            "length": 11,
+            "GolombRuler.mark": [
+              0,
+              3,
+              4,
+              9,
+              11
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "timeout",
+    "title": "Time limit before a decision",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": "?"
+        },
+        "require": {
+          "valid": 1
+        },
+        "mode": "exists",
+        "limits": {
+          "timeMs": 1
+        }
+      }
+    },
+    "expected": {
+      "status": "partial",
+      "stoppedBy": "time",
+      "mode": "exists",
+      "verdict": "unknown"
+    }
+  },
+  {
+    "id": "invalid",
+    "title": "Explain an invalid ruler",
+    "call": {
+      "name": "logic_evaluate",
+      "arguments": {
+        "network": "demo-ruler",
+        "inputs": {
+          "gap": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "select": [
+          "valid",
+          "length",
+          "GolombRuler.positive",
+          "GolombRuler.unique",
+          "GolombRuler.distances"
+        ]
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "values": {
+        "valid": 0,
+        "length": 10,
+        "GolombRuler.positive": 1,
+        "GolombRuler.unique": 0,
+        "GolombRuler.distances": [
+          1,
+          2,
+          3,
+          4,
+          3,
+          5,
+          7,
+          6,
+          9,
+          10
+        ]
+      }
+    }
+  },
+  {
+    "id": "check-Add",
+    "title": "Validate Add",
+    "call": {
+      "name": "logic_validate",
+      "arguments": {
+        "network": {
+          "source": "CELL FullAdder(A, B, Cin) -> (Sum, Cout) {\n    Sum  = A ^ B ^ Cin\n    Cout = (A & B) # (Cin & (A ^ B))\n}\n\nCELL Add<N>(A[N], B[N], Cin) -> (Sum[N], Cout) {\n    WIRE carry[N+1]\n    carry[0] = Cin\n    FOR i IN 0..N-1 {\n        USE F[i] = FullAdder(A[i], B[i], carry[i])\n        Sum[i] = F[i].Sum\n        carry[i+1] = F[i].Cout\n    }\n    Cout = carry[N]\n}\n\nTOP Add<4>\n"
+        }
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "networkId": "demo-add",
+      "top": "Add",
+      "inputs": {
+        "A": [
+          4
+        ],
+        "B": [
+          4
+        ],
+        "Cin": [
+          1
+        ]
+      },
+      "outputs": {
+        "Sum": [
+          4
+        ],
+        "Cout": [
+          1
+        ]
+      }
+    }
+  },
+  {
+    "id": "carry",
+    "title": "Trace a carry",
+    "call": {
+      "name": "logic_evaluate",
+      "arguments": {
+        "network": "demo-add",
+        "inputs": {
+          "A": 7,
+          "B": 1,
+          "Cin": 0
+        },
+        "select": [
+          "Sum",
+          "Cout",
+          "Add.F[2].Cout",
+          "Add.carry"
+        ]
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "values": {
+        "Sum": 8,
+        "Cout": 0,
+        "Add.F[2].Cout": 1,
+        "Add.carry": 14
+      }
+    }
+  },
+  {
+    "id": "bits",
+    "title": "Mix fixed and free bits",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-add",
+        "inputs": {
+          "A": "0b1?0?",
+          "B": 7,
+          "Cin": 0
+        },
+        "require": {
+          "Cout": 1
+        },
+        "mode": "all"
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "all",
+      "verdict": "sat",
+      "count": "3",
+      "rows": [
+        {
+          "inputs": {
+            "A": 9,
+            "B": 7,
+            "Cin": 0
+          },
+          "values": {
+            "Sum": 0,
+            "Cout": 1
+          }
+        },
+        {
+          "inputs": {
+            "A": 12,
+            "B": 7,
+            "Cin": 0
+          },
+          "values": {
+            "Sum": 3,
+            "Cout": 1
+          }
+        },
+        {
+          "inputs": {
+            "A": 13,
+            "B": 7,
+            "Cin": 0
+          },
+          "values": {
+            "Sum": 4,
+            "Cout": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "slice",
+    "title": "Constrain only two sum bits",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-add",
+        "inputs": {
+          "A": "?",
+          "B": 3,
+          "Cin": 0
+        },
+        "require": {
+          "Sum[2:1]": 2
+        },
+        "mode": "all"
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "all",
+      "verdict": "sat",
+      "count": "4",
+      "rows": [
+        {
+          "inputs": {
+            "A": 1,
+            "B": 3,
+            "Cin": 0
+          },
+          "values": {
+            "Sum": 4,
+            "Cout": 0
+          }
+        },
+        {
+          "inputs": {
+            "A": 2,
+            "B": 3,
+            "Cin": 0
+          },
+          "values": {
+            "Sum": 5,
+            "Cout": 0
+          }
+        },
+        {
+          "inputs": {
+            "A": 9,
+            "B": 3,
+            "Cin": 0
+          },
+          "values": {
+            "Sum": 12,
+            "Cout": 0
+          }
+        },
+        {
+          "inputs": {
+            "A": 10,
+            "B": 3,
+            "Cin": 0
+          },
+          "values": {
+            "Sum": 13,
+            "Cout": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "condition",
+    "title": "Require a calculated condition",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": {
+          "source": "CELL Gauge(level[4], enabled) -> (ok) {\n    ok = enabled & (level >= 5) & (level <= 9)\n}\nTOP Gauge\n"
+        },
+        "inputs": {
+          "level": "?",
+          "enabled": 1
+        },
+        "require": {
+          "ok": 1
+        },
+        "mode": "all"
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "all",
+      "verdict": "sat",
+      "count": "5",
+      "rows": [
+        {
+          "inputs": {
+            "level": 5,
+            "enabled": 1
+          },
+          "values": {
+            "ok": 1
+          }
+        },
+        {
+          "inputs": {
+            "level": 6,
+            "enabled": 1
+          },
+          "values": {
+            "ok": 1
+          }
+        },
+        {
+          "inputs": {
+            "level": 7,
+            "enabled": 1
+          },
+          "values": {
+            "ok": 1
+          }
+        },
+        {
+          "inputs": {
+            "level": 8,
+            "enabled": 1
+          },
+          "values": {
+            "ok": 1
+          }
+        },
+        {
+          "inputs": {
+            "level": 9,
+            "enabled": 1
+          },
+          "values": {
+            "ok": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "counterexample",
+    "title": "Can adding zero overflow with carry-in?",
+    "call": {
+      "name": "logic_solve",
+      "arguments": {
+        "network": "demo-add",
+        "inputs": {
+          "A": "?",
+          "B": 0,
+          "Cin": "?"
+        },
+        "require": {
+          "Cout": 1
+        },
+        "mode": "one"
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "mode": "one",
+      "verdict": "sat",
+      "rows": [
+        {
+          "inputs": {
+            "A": 15,
+            "B": 0,
+            "Cin": 1
+          },
+          "values": {
+            "Sum": 0,
+            "Cout": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "dependency",
+    "title": "What feeds the low sum bits?",
+    "call": {
+      "name": "logic_analyze",
+      "arguments": {
+        "network": "demo-add",
+        "paths": [
+          "Sum[1]",
+          "Add.F[0].Cout"
+        ]
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "dependsOn": {
+        "Sum[1]": [
+          "A[0]",
+          "A[1]",
+          "B[0]",
+          "B[1]",
+          "Cin"
+        ],
+        "Add.F[0].Cout": [
+          "A[0]",
+          "B[0]",
+          "Cin"
+        ]
+      }
+    }
+  },
+  {
+    "id": "missing",
+    "title": "Catch an omitted input",
+    "call": {
+      "name": "logic_evaluate",
+      "arguments": {
+        "network": "demo-add",
+        "inputs": {
+          "A": 7,
+          "B": 1
+        }
+      }
+    },
+    "expected": {
+      "status": "error",
+      "diagnostics": [
+        {
+          "code": "MISSING_INPUT",
+          "message": "Cin is required for Add.",
+          "pointer": "/inputs",
+          "hint": "Specify Cin as 0 or 1."
+        }
+      ]
+    }
+  },
+  {
+    "id": "table",
+    "title": "Shift and rotate truth table",
+    "call": {
+      "name": "logic_truth_table",
+      "arguments": {
+        "network": {
+          "source": "// Select a direction and either shift or rotate. K is fixed at compile time.\nCELL WordOps<W, K>(x[W], right, wrap) -> (y[W], single, changedLow) {\n    shifted = mux(right, shl(x, K), shr(x, K))\n    rotated = mux(right, rotl(x, K), rotr(x, K))\n    y = mux(wrap, shifted, rotated)\n    single = oneHot(y)\n    changedLow = (x ^ y)[0]\n}\n\nTOP WordOps<4, 1>\n"
+        },
+        "inputs": {
+          "x": "0b1001",
+          "right": "?",
+          "wrap": "?"
+        }
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "count": "4",
+      "rows": [
+        {
+          "inputs": {
+            "x": 9,
+            "right": 0,
+            "wrap": 0
+          },
+          "values": {
+            "y": 2,
+            "single": 1,
+            "changedLow": 1
+          }
+        },
+        {
+          "inputs": {
+            "x": 9,
+            "right": 0,
+            "wrap": 1
+          },
+          "values": {
+            "y": 3,
+            "single": 0,
+            "changedLow": 0
+          }
+        },
+        {
+          "inputs": {
+            "x": 9,
+            "right": 1,
+            "wrap": 0
+          },
+          "values": {
+            "y": 4,
+            "single": 1,
+            "changedLow": 1
+          }
+        },
+        {
+          "inputs": {
+            "x": 9,
+            "right": 1,
+            "wrap": 1
+          },
+          "values": {
+            "y": 12,
+            "single": 0,
+            "changedLow": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "library",
+    "title": "Supply a separate library",
+    "call": {
+      "name": "logic_evaluate",
+      "arguments": {
+        "network": {
+          "source": "TOP Both\n",
+          "libraries": [
+            "CELL Both(a, b) -> (y) {\n    y = a & b\n}\n"
+          ]
+        },
+        "inputs": {
+          "a": 1,
+          "b": 0
+        }
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "values": {
+        "y": 0
+      }
+    }
+  },
+  {
+    "id": "wide",
+    "title": "Keep a wide word exact",
+    "call": {
+      "name": "logic_evaluate",
+      "arguments": {
+        "network": {
+          "source": "TOP mux<64>\n"
+        },
+        "inputs": {
+          "sel": 0,
+          "a": "0xfedcba9876543210",
+          "b": 0
+        }
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "values": {
+        "y": "0xfedcba9876543210"
+      }
+    }
+  },
+  {
+    "id": "abc",
+    "title": "Verify the fixed abc digest",
+    "call": {
+      "name": "logic_evaluate",
+      "arguments": {
+        "network": {
+          "source": "// Forward known-answer test for the three ASCII bytes \"abc\".\n// FIPS 180-4 sections 4–6. All word additions wrap at 32 bits.\nCELL Schedule() -> (w[64][32]) {\n    // The padded 512-bit block, most significant word first.\n    w[0] = 0x61626380\n    FOR t IN 1..14 {\n        w[t] = 0\n    }\n    w[15] = 24\n\n    FOR t IN 16..63 {\n        x = w[t-15]\n        y = w[t-2]\n        s0 = rotr(x, 7) ^ rotr(x, 18) ^ shr(x, 3)\n        s1 = rotr(y, 17) ^ rotr(y, 19) ^ shr(y, 10)\n        w[t] = w[t-16] + s0 + w[t-7] + s1\n    }\n}\n\nCELL Round(s[8][32], w[32], k[32]) -> (next[8][32]) {\n    a = s[0]\n    b = s[1]\n    c = s[2]\n    d = s[3]\n    e = s[4]\n    f = s[5]\n    g = s[6]\n    h = s[7]\n\n    choose = (e & f) ^ (!e & g)\n    majority = (a & b) ^ (a & c) ^ (b & c)\n    big0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)\n    big1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)\n    t1 = h + big1 + choose + k + w\n    t2 = big0 + majority\n    next = [t1 + t2, a, b, c, d + t1, e, f, g]\n}\n\nCELL SHA256abc() -> (digest[8][32]) {\n    WIRE state[65][8][32]\n    state[0] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,\n                0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]\n\n    WIRE K[64][32]\n    K = [\n        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,\n        0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,\n        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,\n        0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,\n        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,\n        0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,\n        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,\n        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,\n        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,\n        0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,\n        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,\n        0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,\n        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,\n        0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,\n        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,\n        0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2\n    ]\n\n    USE schedule = Schedule()\n    FOR t IN 0..63 {\n        USE step[t] = Round(state[t], schedule.w[t], K[t])\n        state[t+1] = step[t].next\n    }\n    FOR i IN 0..7 {\n        digest[i] = state[0][i] + state[64][i]\n    }\n}\n\nTOP SHA256abc\n"
+        },
+        "inputs": {}
+      }
+    },
+    "expected": {
+      "status": "complete",
+      "values": {
+        "digest": [
+          3128432319,
+          2399260650,
+          1094795486,
+          1571693091,
+          2953011619,
+          2518121116,
+          3021012833,
+          4060091821
+        ]
+      }
+    }
+  }
+]

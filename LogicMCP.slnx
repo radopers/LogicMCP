@@ -1,0 +1,38 @@
+<Solution>
+  <Folder Name="/Guides/">
+    <File Path="README.md" />
+    <File Path="docs/index.html" />
+    <File Path="LICENSE" />
+    <File Path="server.json" />
+    <File Path="deploy/manifest.json" />
+    <File Path="docs/Hosting.md" />
+    <File Path="docs/Publishing.md" />
+    <File Path="Publish-Linux.ps1" />
+    <File Path="Language/Quickstart.md" />
+    <File Path="Publish-Portable.ps1" />
+    <File Path="Portable.pubxml" />
+    <File Path="Language/LogicMCP.md" />
+    <File Path="Language/Grammar.ebnf" />
+    <File Path="Language/Examples.md" />
+    <File Path="Language/Conformance.md" />
+    <File Path="Interface/LogicMCP.md" />
+    <File Path="Interface/tools.json" />
+  </Folder>
+  <Folder Name="/Networks/">
+    <File Path="Language/lib/std.logic" />
+    <File Path="Language/examples/FullAdder.logic" />
+    <File Path="Language/examples/GolombRuler.logic" />
+    <File Path="Language/examples/GolombRulerBLB.logic" />
+    <File Path="Language/examples/WordOps.logic" />
+    <File Path="Language/examples/PalCount.logic" />
+    <File Path="Language/examples/SHA256.logic" />
+  </Folder>
+  <Project Path="LogicMCP.Language/LogicMCP.Language.csproj" />
+  <Project Path="LogicMCP.Core/LogicMCP.Core.csproj" />
+  <Project Path="LogicMCP.Solvers/LogicMCP.Solvers.csproj" />
+  <Project Path="LogicMCP.Commands/LogicMCP.Commands.csproj" />
+  <Project Path="LogicMCP.Hosting/LogicMCP.Hosting.csproj" />
+  <Project Path="LogicMCP.Server/LogicMCP.Server.csproj" />
+  <Project Path="LogicMCP.WinForms/LogicMCP.WinForms.csproj" />
+  <Project Path="LogicMCP.Tests/LogicMCP.Tests.csproj" />
+</Solution>

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.radopers/logicmcp",
+  "title": "LogicMCP",
+  "description": "Solve finite Boolean networks locally on Windows x64. Start with logic_help.",
+  "version": "0.2.0",
+  "repository": {
+    "url": "https://github.com/radopers/LogicMCP",
+    "source": "github"
+  },
+  "websiteUrl": "https://radopers.github.io/LogicMCP/",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/radopers/LogicMCP/releases/download/v0.2.0/LogicMCP-win-x64.mcpb",
+      "fileSha256": "3b0407f2746c386496b14713e7e679a617797fb9ba900343a4679d53c2b38d8b",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

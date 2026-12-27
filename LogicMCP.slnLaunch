@@ -1,0 +1,21 @@
+[
+  {
+    "Name": "LogicMCP Desktop",
+    "Projects": [
+      {
+        "Path": "LogicMCP.WinForms\\LogicMCP.WinForms.csproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "Local MCP over HTTP",
+    "Projects": [
+      {
+        "Path": "LogicMCP.Server\\LogicMCP.Server.csproj",
+        "Action": "Start",
+        "DebugTarget": "Local HTTP"
+      }
+    ]
+  }
+]

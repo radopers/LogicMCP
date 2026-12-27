@@ -1,0 +1,61 @@
+// BLB's distance triangle. Bit d-1 means distance d, so zero has no bit.
+CELL GapMap<MaxGap>(x[clog2(MaxGap+1)]) -> (bits[MaxGap]) {
+    FOR d IN 1..MaxGap {
+        bits[d-1] = (x == d)
+    }
+}
+
+// A positive sum d can only come from the pairs (1,d-1) through (d-1,1).
+CELL MappedAplusB<W>(a[W], b[W]) -> (sum[W]) {
+    sum[0] = 0
+    FOR d IN 2..W {
+        sum[d-1] = any([a[k-1] & b[d-k-1] FOR k IN 1..d-1])
+    }
+}
+
+// One column across the triangle. Allow no hit or exactly one hit.
+CELL AtMostOne<N>(hit[N][1]) -> (ok) {
+    WIRE alone[N]
+    FOR i IN 0..N-1 {
+        alone[i] = hit[i] & all([(i == j) # !hit[j] FOR j IN 0..N-1])
+    }
+    ok = !any(hit) # any(alone)
+}
+
+// G adjacent gaps. MaxGap is the largest permitted gap, e.g. 15 for four bits.
+// Choose G >= 1, MaxGap >= 1 and 0 <= Limit <= G*MaxGap.
+CELL GolombRulerBLB<G, MaxGap, Limit>(gap[G][clog2(MaxGap+1)]) -> (valid) {
+    WIRE triangle[G][G][G*MaxGap]
+    FOR i IN 0..G-1 {
+        USE base[i] = GapMap<MaxGap>(gap[i])
+        triangle[0][i] = zext(base[i].bits, G*MaxGap)
+    }
+
+    // Extend each span by the next gap. Zero-fill unused cells of the square.
+    FOR level IN 1..G-1 {
+        FOR i IN 0..G-level-1 {
+            triangle[level][i] = MappedAplusB(triangle[level-1][i], triangle[0][i+level])
+        }
+        FOR i IN G-level..G-1 {
+            triangle[level][i] = 0
+        }
+    }
+
+    // Read the same distance bit from every real entry, in BLB row order.
+    columns = [[triangle[level][i][d-1] FOR level IN 0..G-1 FOR i IN 0..G-level-1]
+               FOR d IN 1..G*MaxGap]
+    WIRE allowed[G*MaxGap]
+    FOR d IN 1..Limit {
+        allowed[d-1] = AtMostOne(columns[d-1])
+    }
+    FOR d IN Limit+1..G*MaxGap {
+        allowed[d-1] = !any(columns[d-1])
+    }
+
+    // A zero or out-of-range gap has no set bit in its base map.
+    positive = all([any(base[i].bits) FOR i IN 0..G-1])
+    valid = positive & all(allowed)
+}
+
+// Original BLB seven-mark setting. For five marks use <4, 7, 11>.
+TOP GolombRulerBLB<6, 15, 25>
