@@ -1,0 +1,59 @@
+name: Build and test
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "jsonschema>=4,<5"
+      - run: python Interface/verify.py
+      - run: dotnet test LogicMCP.Tests -c Release
+      - name: Build and test the Windows applications
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet build LogicMCP.slnx -c Release
+          if ($LASTEXITCODE) { throw "Solution build failed" }
+          ./Publish-Portable.ps1 -Configuration Release
+          $p = Start-Process ./Portable/Release/LogicMCP.WinForms/LogicMCP.WinForms.exe -ArgumentList --self-test -WindowStyle Hidden -PassThru -Wait
+          if ($p.ExitCode) { throw "Workbench self-test failed" }
+          python LogicMCP.Tests/verify_stdio.py --server Portable/Release/LogicMCP.Server/LogicMCP.Server.exe
+          if ($LASTEXITCODE) { throw "stdio test failed" }
+          python LogicMCP.Tests/verify_http.py --server Portable/Release/LogicMCP.Server/LogicMCP.Server.exe
+      - name: Publish Linux server
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: ./Publish-Linux.ps1
+      - name: Test the Linux archive
+        if: runner.os == 'Linux'
+        run: |
+          mkdir extracted
+          tar -xzf Portable/Release/LogicMCP-linux-x64.tar.gz -C extracted
+          chmod 755 extracted/LogicMCP.Server
+          python LogicMCP.Tests/verify_stdio.py --server extracted/LogicMCP.Server
+          python LogicMCP.Tests/verify_http.py --server extracted/LogicMCP.Server --openssl openssl
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: LogicMCP-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            Portable/Release/*/*.exe
+            Portable/Release/*.tar.gz
