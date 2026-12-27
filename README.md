@@ -2,7 +2,7 @@
 
 **[Read the interactive technical paper](https://radopers.github.io/LogicMCP/)** · [Download version 0.2.0](https://github.com/radopers/LogicMCP/releases/tag/v0.2.0) · [MIT license](LICENSE)
 
-Developed by Roland Adorni
+**AI authorship.** The AI assistant credited as **GPT-6.3 Astra** generated the LogicMCP code, tests and documentation, including the interactive paper. Roland Adorni initiated the project and developed the original [AlgebraicBoolean method](https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html). The local AI agent Luna designed the [PalCount example](#palcount).
 
 LogicMCP lets an AI client or a Windows desktop user ask questions about Boolean networks. Describe a circuit, fix some inputs and leave others free. The same compiler and solvers can evaluate outputs, find all solutions, count them, inspect signal dependencies and generate truth tables.
 
@@ -174,13 +174,17 @@ Here, six choices of mismatched pairs, two choices for the `11` pair and four or
 | WinForms | [Workbench.cs](LogicMCP.WinForms/Workbench.cs), [Builder.cs](LogicMCP.WinForms/Builder.cs), [Execution.cs](LogicMCP.WinForms/Execution.cs) | Layout, form bindings, portable JSON and results. Controls are constructed in C# |
 | Tests | [Compilation.cs](LogicMCP.Tests/Compilation.cs), [Commands.cs](LogicMCP.Tests/Commands.cs), [Regression.cs](LogicMCP.Tests/Regression.cs) | xUnit compiler, protocol and solver tests |
 
-### How the two engines interact
+### How LogicMCP chooses a solver
+
+MCP requests and the workbench’s **MCP call** tab use **Auto**. The request mode specifies the desired result. There is no solver parameter or engine name in the response. In the Windows **Bindings** tab, select **Solve** with **one**, **exists** or **count** to choose an engine or compare both.
+
+The [interactive parity example](https://radopers.github.io/LogicMCP/#engine) shows why the number of free bits matters. For a count on the same 16-bit circuit, leaving all bits free starts with Algebraic. Fixing one bit leaves 15 free and selects Brute force. The [selection rule](LogicMCP.Solvers/Search.cs) runs after simplification, which can settle constant conditions directly.
 
 The compiler first checks **all** bit dependencies, including unused wires. Per-query optimization happens later. Inspection therefore preserves structural dependencies even if a constant would let the evaluator eliminate a gate.
 
 - **Brute force** processes 64 assignments per unsigned machine word. Each bit position in that word is one case. Higher input bits use an arbitrary-precision counter. All-solutions and truth-table requests use this path for stable lexicographic order.
-- **Algebraic** uses arbitrary-precision integer coefficients and three disjoint masks for A, !A and xA = 2A − 1. Multiplication discards contradictory factors and normalizes signs. Compression compares the two coefficient values at A = 0 and A = 1 for terms with a common remainder. Signed factors help collapse parity products. Counting sums each term over all assignments. A signed factor sums to zero. Each ordinary literal fixes one bit. To find a witness the solver successively restricts the polynomial. Literal products also have a direct path. Every returned solution is checked against the unfused circuit.
-- **Auto** uses brute force for fewer than 16 free bits and tries bounded algebraic processing first for larger one, exists and count requests. If the algebraic pass grows too large, Auto falls back to enumeration within the remaining budget. Explicit Algebraic reports a partial expansion stop instead. The symbolic implementation is an initial bounded engine. It does not guarantee minimum term counts or accelerate every product.
+- **Algebraic** implements the AlgebraicBoolean approach. It uses arbitrary-precision integer coefficients and three disjoint masks for A, !A and xA = 2A − 1. Multiplication discards contradictory factors and normalizes signs. Compression compares the two coefficient values at A = 0 and A = 1 for terms with a common remainder. Signed factors help collapse parity products. Counting sums each term over all assignments. A signed factor sums to zero. Each ordinary literal fixes one bit. To find a witness the solver successively restricts the polynomial. Literal products also have a direct path. Every returned solution is checked against the unfused circuit.
+- **Auto** uses brute force for fewer than 16 free bits and tries bounded algebraic processing first for one, exists and count requests with 16 or more free bits. If the algebraic pass grows too large, Auto falls back to enumeration within the remaining budget. Explicit Algebraic reports a partial expansion stop instead. The symbolic implementation is an initial bounded engine. It does not guarantee minimum term counts or accelerate every product.
 - **Race** and **Compare** are local controls for one, exists and count. [Comparison.cs](LogicMCP.Commands/Comparison.cs) gives each worker the same request and its own budget. Race cancels the other worker after a complete answer. Compare waits for both, checks matching verdicts and counts when both finish, and displays elapsed times including setup. Parallel timings reflect contention and are indicative only. Local preferences are outside the portable MCP call. The server uses Auto.
 
 ### Practical limits
@@ -212,3 +216,4 @@ The last command runs a hidden Windows Forms smoke test and exits. For the optio
 Run `python LogicMCP.Tests/verify_http.py --server Portable/Release/LogicMCP.Server/LogicMCP.Server.exe` to check loopback access, proxy mode, concurrent clients and handle isolation. Add `--openssl openssl` with OpenSSL on PATH to test certificate-verified HTTPS on loopback.
 
 See the [language](Language/LogicMCP.md), [worked examples](Language/Examples.md), [interface](Interface/LogicMCP.md) and [reference calls](Interface/Examples.json). The docs and examples here are project-local copies. Rebuild after changing embedded library, example or tool files.
+
