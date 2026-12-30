@@ -67,10 +67,17 @@ def windows(app):
     return {exe: (build / name / exe).read_bytes(), **notices(deps)}
 
 
+def file_mode(path):
+    return 0o755 if Path(path).name in {"LogicMCP.Server", "createdump"} else 0o644
+
+
 def archive(name, files):
     with zipfile.ZipFile(assets / name, "w") as z:
         for path, data in sorted(files.items()):
-            z.writestr(zipfile.ZipInfo(path), data, compress_type=zipfile.ZIP_DEFLATED)
+            info = zipfile.ZipInfo(path)
+            info.create_system = 3  # Preserve POSIX permissions even when built on Windows.
+            info.external_attr = (0o100000 | file_mode(path)) << 16
+            z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
 
 
 def pack_linux():
@@ -88,29 +95,52 @@ def pack_linux():
         for path, data in sorted(files.items()):
             info = tarfile.TarInfo(path)
             info.size = len(data)
-            info.mode = 0o755 if path in {"LogicMCP.Server", "createdump"} else 0o644
+            info.mode = file_mode(path)
             tar.addfile(info, BytesIO(data))
+    return files
+
+
+def pack_bundle(rid, files):
+    # The Windows manifest supplies the shared identity, tool list and version.
+    spec = manifest
+    if rid == "linux-x64":
+        spec = manifest | {
+            "description": "Solve finite Boolean networks locally on glibc Linux x64. Start with logic_help.",
+            "compatibility": {"platforms": ["linux"]},
+            "server": {
+                "type": "binary",
+                "entry_point": "server/LogicMCP.Server",
+                "mcp_config": {"command": "${__dirname}/server/LogicMCP.Server", "args": []}
+            }
+        }
+    payload = {"manifest.json": (json.dumps(spec, indent=2) + "\n").encode()}
+    for name, data in files.items():
+        is_notice = name in {"LICENSE", "THIRD-PARTY-NOTICES.txt"} or name.startswith("licenses/")
+        payload[name if is_notice else f"server/{name}"] = data
+    target = spec["server"]["entry_point"]
+    config = spec["server"]["mcp_config"]
+    if target not in payload or config != {"command": "${__dirname}/" + target, "args": []}:
+        raise ValueError(f"Invalid launch command for {rid}")
+    name = f"LogicMCP-{rid}.mcpb"
+    archive(name, payload)
+    return name
 
 
 workbench = "LogicMCP-Workbench-win-x64.zip"
 server = "LogicMCP-Server-win-x64.zip"
-bundle = "LogicMCP-win-x64.mcpb"
-linux = "LogicMCP-linux-x64.tar.gz"
+linux = "LogicMCP-Server-linux-x64.tar.gz"
 archive(workbench, windows("WinForms"))
 files = windows("Server")
 archive(server, files)
-files[manifest["server"]["entry_point"]] = files.pop("LogicMCP.Server.exe")
-files["manifest.json"] = (root / "deploy/manifest.json").read_bytes()
-archive(bundle, files)
-pack_linux()
+bundles = [pack_bundle("win-x64", files), pack_bundle("linux-x64", pack_linux())]
 hashes = {name: sha256((assets / name).read_bytes()).hexdigest()
-          for name in (bundle, workbench, server, linux)}
+          for name in (*bundles, workbench, server, linux)}
 (assets / "SHA256SUMS.txt").write_bytes("".join(f"{h}  {n}\n" for n, h in hashes.items()).encode())
 metadata = {
     "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     "name": "io.github.radopers/logicmcp",
     "title": manifest["display_name"],
-    "description": manifest["description"],
+    "description": "Solve finite Boolean networks locally on Windows or glibc Linux x64. Start with logic_help.",
     "version": version,
     "repository": {"url": manifest["repository"]["url"], "source": "github"},
     "websiteUrl": manifest["homepage"],
@@ -119,7 +149,7 @@ metadata = {
         "identifier": f"{manifest['repository']['url']}/releases/download/v{version}/{bundle}",
         "fileSha256": hashes[bundle],
         "transport": {"type": "stdio"}
-    }]
+    } for bundle in bundles]
 }
 (out / "server.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 print(f"GitHub Release assets: {assets}\nRegistry metadata: {out / 'server.json'}")

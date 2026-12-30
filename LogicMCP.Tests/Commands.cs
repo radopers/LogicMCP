@@ -121,6 +121,31 @@ public class Commands
     }
 
     [Fact]
+    public async Task CountdownMatchesEveryStartingDigitAndFault()
+    {
+        int[] glyphs = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+        var result = await dispatcher.RunAsync("logic_solve", new()
+        {
+            ["network"] = new JsonObject { ["example"] = "Countdown" },
+            ["inputs"] = new JsonObject { ["start"] = "?", ["dark"] = "?" },
+            ["require"] = new JsonObject { ["valid"] = 1 },
+            ["mode"] = "all", ["pageSize"] = 100
+        });
+        Assert.Equal("complete", result["status"]?.ToString());
+        var rows = result["rows"]!.AsArray();
+        Assert.Equal(70, rows.Count);
+        for (int start = 0; start < 10; start++)
+            for (int dark = 1; dark < 128; dark <<= 1)
+            {
+                var row = Assert.Single(rows, r => r!["inputs"]!["start"]!.GetValue<long>() == start
+                    && r["inputs"]!["dark"]!.GetValue<long>() == dark);
+                for (int t = 0; t < 3; t++)
+                    Assert.Equal((long)(glyphs[(start + 10 - t) % 10] & ~dark),
+                        row!["values"]!["seen"]![t]!.GetValue<long>());
+            }
+    }
+
+    [Fact]
     public async Task HandlesAreScopedAndReplayable()
     {
         var first = await dispatcher.RunAsync("logic_truth_table", new()

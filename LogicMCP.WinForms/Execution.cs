@@ -183,6 +183,11 @@ public sealed partial class Workbench
                 pageSize.Value = 50;
                 await Execute();
                 if (displayed.Count != 4) throw new Exception("Table: " + response.Text);
+                examples.SelectedItem = "Countdown";
+                await LoadExample();
+                await Execute();
+                if (displayed.Count != 1 || !response.Text.Contains("Countdown.digit"))
+                    throw new Exception("Countdown: " + response.Text);
                 examples.SelectedItem = "PalCount";
                 await LoadExample();
                 await Execute();

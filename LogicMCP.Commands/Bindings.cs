@@ -13,7 +13,7 @@ internal sealed record Bindings(bool?[] Inputs, int[] Free, Dictionary<int, bool
     public static Bindings Read(Network net, JsonObject args, bool solving, bool allowFree)
     {
         var supplied = Object(args["inputs"], "/inputs");
-        Only(supplied, net.Inputs.Keys.ToArray());
+        Only(supplied, "/inputs", net.Inputs.Keys.ToArray());
         bool?[] input = new bool?[net.InputNames.Length];
         List<int> free = [];
         foreach (var (name, signal) in net.Inputs)
@@ -21,7 +21,7 @@ internal sealed record Bindings(bool?[] Inputs, int[] Free, Dictionary<int, bool
             if (!supplied.ContainsKey(name))
                 throw new Problem($"{name} is required for {net.Top}.", "/inputs", "MISSING_INPUT",
                     allowFree ? "Supply a value or '?'." : $"Specify {name} as a fixed value.");
-            var values = Parse(signal, supplied[name], "/inputs/" + name, allowFree);
+            var values = Parse(signal, supplied[name], Pointer("/inputs", name), allowFree);
             // In a word the high bit is the first lexicographic decision.
             for (int offset = 0; offset < values.Length; offset += signal.Width)
                 for (int j = signal.Width - 1; j >= 0; j--)
@@ -40,10 +40,10 @@ internal sealed record Bindings(bool?[] Inputs, int[] Free, Dictionary<int, bool
             foreach (var (path, value) in conditions)
             {
                 Signal signal = Find(net, path, true);
-                var bits = Parse(signal, value, "/require/" + path, false);
+                var bits = Parse(signal, value, Pointer("/require", path), false);
                 for (int i = 0; i < bits.Length; i++)
                     if (!required.TryAdd(signal.Bits[i], bits[i]!.Value))
-                        throw new Problem("Overlapping output conditions.", "/require/" + path);
+                        throw new Problem("Overlapping output conditions.", Pointer("/require", path));
             }
         }
         return new(input, free.ToArray(), required);

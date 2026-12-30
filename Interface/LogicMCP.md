@@ -74,7 +74,7 @@ A continuation takes only `cursor` on the same tool. No separate commands are ne
 ### Pass the circuit once or inline
 
 - For a self-contained call, use `"network":{"source":"TOP mux<8>\n"}`. The string contains the complete entry. Optional `libraries` is an ordered array of source strings without TOP. The host adds the 0.2 standard library exactly once. Source is data. The server never interprets it as a filesystem path, URL or host command.
-- All network tools accept `"network":{"example":"GolombRuler"}`. The six names are `FullAdder`, `WordOps`, `GolombRuler`, `GolombRulerBLB`, `PalCount` and `SHA256`. Supply the name alone inside the object. To modify an example, get the full program from `logic_help` and use the source form instead. A TOP line alone can only select a CELL already in scope.
+- All network tools accept `"network":{"example":"GolombRuler"}`. The seven names are `FullAdder`, `WordOps`, `Countdown`, `GolombRuler`, `GolombRulerBLB`, `PalCount` and `SHA256`. Supply the name alone inside the object. To modify an example, get the full program from `logic_help` and use the source form instead. A TOP line alone can only select a CELL already in scope.
 - For Luna's eight-bit palindrome detector, call `logic_solve` with `{"network":{"example":"PalCount"},"inputs":{"in":"?"},"require":{"count":4,"distance":2},"mode":"count"}`. The result's `count` is `"48"`, the number of matching words. The network's `count` output is the number of ones in each word.
 - `logic_validate` takes source or a named example. Check the full 0.2 rules including expansion, shapes, drivers and bit cycles. A successful result returns an opaque immutable `networkId`. Any of the other four network tools can receive that string as `network`. They perform the same checks when given source directly. Calling validate first is optional.
 - IDs belong to the issuing server instance and caller. They expire after 30 minutes of inactivity or a restart. Keep source locally for recovery. An expired or unrecognized ID gives `NETWORK_UNAVAILABLE`. Resubmit the source and replace the ID. There is no implicit current network, assignment or solver state. Changing a TOP parameter means submitting new source.
@@ -208,6 +208,21 @@ Enumerate `all` and truth tables in ascending lexicographic order by TOP input d
 - A time, expansion or memory stop yields a terminal partial result without a cursor. Preserve completed rows and the cumulative count for enumeration. If even one row cannot fit, return a terminal output stop and suggest a smaller selection in the UI. Retry terminal partials as a fresh query. A caller wanting only a number should use `count` from the start.
 
 The [example pair](Examples.json) named `page1` and `page2` returns two rows each. The first count is `"2"`, the second is `"4"`. Adding those counts would double-count the first page.
+
+### Optional search statistics
+
+Set `"stats":true` on the first `logic_solve` or `logic_truth_table` request. Each complete or partial response then includes `stats`. Omit it or use `false` for compact results. Continue with `cursor` alone. The cursor remembers the setting. Statistics cover just this call, while the enumeration count is cumulative.
+
+| Field | Meaning |
+|---|---|
+| `timeLimitMs` | Effective time budget in milliseconds for the whole call after host caps |
+| `compileMs` | Elapsed milliseconds loading and compiling the network, zero for a saved ID or cursor |
+| `searchMs` | Elapsed milliseconds in the search, including row construction and witness checks, zero if search never began |
+| `gateCount` | Number of entries in the compiled gate array before input binding, including input and constant nodes |
+| `freeInputBits` | Number of unknown bits after binding, before simplification |
+| `backend` | `Simplified` for a shortcut, `Algebraic` for algebraic search, `BitParallel` for direct enumeration, `Fallback` for enumeration after an algebraic attempt |
+
+A resource limit may stop compilation or setup. The last three fields appear only when known. Timings exclude queueing and transport. Binding and search setup use some of the same budget, so the two timings need not sum to the time limit. When a search times out, look at `freeInputBits` before increasing the budget. Binding more inputs or changing the encoding may reduce the search space.
 
 ### Budgets and diagnostics
 

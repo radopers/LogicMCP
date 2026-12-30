@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+from xml.etree import ElementTree
 from jsonschema import Draft202012Validator
 
 root = Path(__file__).resolve().parents[1]
@@ -33,12 +34,97 @@ def rpc(method, params):
             return data["result"]
 
 
+def check_diagnostics():
+    net = {"source": "TOP oneHot<4>"}
+    def invalid(tool, args, expected):
+        reply = rpc("tools/call", {"name": tool, "arguments": args})
+        error = reply["structuredContent"]["diagnostics"][0]
+        assert reply["isError"] and error["code"] == "INVALID_ARGUMENT", error
+        assert error["pointer"] == expected, error
+        value = args
+        for segment in expected.split("/")[1:]:
+            value = value[segment.replace("~1", "/").replace("~0", "~")]
+        return value
+
+    for tool, fields in [
+        ("logic_validate", {}), ("logic_evaluate", {"inputs": {"x": 0}}),
+        ("logic_analyze", {"paths": ["ok"]}), ("logic_truth_table", {"inputs": {"x": "?"}}),
+        ("logic_solve", {"inputs": {"x": "?"}, "mode": "all", "require": {"ok": 1}})
+    ]:
+        assert invalid(tool, dict(network=net, limits={"timeMs": 0}, **fields), "/limits/timeMs") == 0
+    for args, pointer, value in [
+        ({"network": net, "limits": {"memoryMiB": -1}}, "/limits/memoryMiB", -1),
+        ({"network": net, "limits": {"other": 1}}, "/limits/other", 1),
+        ({"network": {"sourc": "oops"}}, "/network/sourc", "oops"),
+        ({"network": net, "limits": {"a/b~c": 7}}, "/limits/a~1b~0c", 7),
+        ({"network": net, "~1/": 2}, "/~01~1", 2)
+    ]:
+        assert invalid("logic_validate", args, pointer) == value
+    assert invalid("logic_evaluate", {"network": net, "inputs": {"x": 1, "a/b": 3}}, "/inputs/a~1b") == 3
+    assert invalid("logic_truth_table", {"network": net, "inputs": {"x": "?"}, "stats": 1}, "/stats") == 1
+    for bad, good, expression in [("|", "#", "x | 1"), ("~", "!", "~x")]:
+        source = "CELL Try(x[4]) -> (y[4]) {\n    y = " + expression + "\n}\nTOP Try"
+        def validate(text):
+            return rpc("tools/call", {"name": "logic_validate", "arguments": {"network": {"source": text}}})
+        reply = validate(source)
+        diag = reply["structuredContent"]["diagnostics"][0]
+        assert reply["isError"] and diag["code"] == "INVALID_NETWORK" and good in diag["hint"], diag
+        assert diag["line"] == 2 and diag["column"] == source.splitlines()[1].index(bad) + 1
+        assert validate(source.replace(bad, good))["structuredContent"]["status"] == "complete"
+    print("Nested diagnostic pointers and operator repairs passed.")
+
+
+def check_stats(tools):
+    def run(tool, args):
+        Draft202012Validator(tools[tool]["inputSchema"]).validate(args)
+        reply = rpc("tools/call", {"name": tool, "arguments": args})
+        body = reply["structuredContent"]
+        Draft202012Validator(tools[tool]["outputSchema"]).validate(body)
+        assert not reply.get("isError") and body == json.loads(reply["content"][0]["text"])
+        return body
+
+    net = {"example": "Countdown"}
+    args = dict(network=net, inputs={"start": "?", "dark": "?"}, mode="all",
+                require={"valid": 1}, select=["Countdown.digit", "seen"])
+    for index, count in enumerate([4, 1, 0]):
+        args["require"][f"seen[{index}]"] = "0x6d"
+        answer = run("logic_solve", args)
+        assert answer["count"] == str(count) and "stats" not in answer
+        if index == 1:
+            row = answer["rows"][0]
+            assert row["inputs"] == {"start": 6, "dark": 16}
+            assert row["values"]["Countdown.digit"] == [6, 5, 4] and row["values"]["seen"] == [109, 109, 102]
+        measured = run("logic_solve", dict(args, stats=True))
+        stats = measured.pop("stats")
+        assert stats["freeInputBits"] == 11 and stats["gateCount"] > 0 and stats["timeLimitMs"] == 10000
+        assert stats["backend"] == "BitParallel" and measured == answer
+    args = dict(network={"source": "TOP oneHot<4>"}, inputs={"x": "0b1?0?"})
+    for mode in ["exists", "one", "all", "count"]:
+        query = dict(args, mode=mode, require={"ok": 1})
+        plain = run("logic_solve", query)
+        assert run("logic_solve", dict(query, stats=False)) == plain
+        measured = run("logic_solve", dict(query, stats=True))
+        assert measured.pop("stats")["freeInputBits"] == 2 and plain == measured
+    page = run("logic_truth_table", dict(args, stats=True, pageSize=2, limits={"timeMs": 999999}))
+    assert page["status"] == "partial" and page["stats"]["timeLimitMs"] == 300000
+    last = run("logic_truth_table", {"cursor": page["cursor"]})
+    assert last["count"] == "4" and last["stats"]["compileMs"] == 0 and last["stats"]["freeInputBits"] == 2
+    assert page["rows"] + last["rows"] == run("logic_truth_table", args)["rows"]
+    early = run("logic_truth_table", dict(args, stats=True, network={"source": "x" * 4097}))
+    assert early["stoppedBy"] == "expansion" and early["stats"]["searchMs"] == 0
+    assert "freeInputBits" not in early["stats"]
+    print("Countdown, all solve modes, per-page statistics and early stops passed.")
+
+
 def main():
     info = rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
                              "clientInfo": {"name": "ContractTest", "version": "1.0"}})
     assert info["serverInfo"]["name"] == "LogicMCP"
+    assert info["serverInfo"]["version"] == ElementTree.parse(root / "Directory.Build.props").findtext(".//Version")
     send({"method": "notifications/initialized"})
     tools = {t["name"]: t for t in rpc("tools/list", {})["tools"]}
+    check_diagnostics()
+    check_stats(tools)
     expected_tools = json.loads((root / "Interface/tools.json").read_text(encoding="utf8"))["tools"]
     for tool in expected_tools:
         for prop in ["description", "inputSchema", "outputSchema"]:

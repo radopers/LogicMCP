@@ -20,15 +20,18 @@ internal static class Arguments
     public static string Text(JsonNode? node, string path)
         => node is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s :
             throw new Problem("Expected a nonempty string.", path);
-    public static int Integer(JsonObject obj, string field, int fallback, int max = int.MaxValue)
+    public static string Pointer(string parent, string field)
+        => parent + "/" + field.Replace("~", "~0").Replace("/", "~1");
+
+    public static int Integer(JsonObject obj, string field, int fallback, int max = int.MaxValue, string parent = "")
     {
         if (!obj.TryGetPropertyValue(field, out var node)) return fallback;
         if (node?.GetValueKind() == JsonValueKind.Number && int.TryParse(node.ToString(), out int n) && n >= 1 && n <= max) return n;
-        throw new Problem($"Expected an integer between 1 and {max}.", "/" + field);
+        throw new Problem($"Expected an integer between 1 and {max}.", Pointer(parent, field));
     }
-    public static void Only(JsonObject obj, params string[] keys)
+    public static void Only(JsonObject obj, string parent, params string[] keys)
     {
-        foreach (var (name, _) in obj) if (!keys.Contains(name)) throw new Problem($"Unexpected field '{name}'.", "/" + name);
+        foreach (var (name, _) in obj) if (!keys.Contains(name)) throw new Problem($"Unexpected field '{name}'.", Pointer(parent, name));
     }
     public static string[] Strings(JsonNode? value, string key)
     {

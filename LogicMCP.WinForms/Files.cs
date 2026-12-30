@@ -51,7 +51,7 @@ public sealed partial class Workbench
             foreach (DataGridViewRow row in ports.Rows)
             {
                 string key = CellText(row, 0);
-                if ((sample.StartsWith("GolombRuler") && key == "valid") || (sample == "PalCount" && key == "pal"))
+                if (((sample.StartsWith("GolombRuler") || sample == "Countdown") && key == "valid") || (sample == "PalCount" && key == "pal"))
                 {
                     row.Cells[2].Value = "Require";
                     row.Cells[3].Value = "1";
@@ -63,6 +63,12 @@ public sealed partial class Workbench
                     row.Cells[2].Value = "Fixed";
                     row.Cells[3].Value = "9";
                 }
+            }
+            if (sample == "Countdown")
+            {
+                AddPort("seen[0]", "[7]", "path", "Require", "0x6d", false);
+                AddPort("seen[1]", "[7]", "path", "Require", "0x6d", false);
+                AddPath("Countdown.digit", false);
             }
             if (sample == "GolombRuler") AddPath("GolombRuler.mark", false);
             if (sample == "FullAdder") AddPath("Add.F[2].Cout", false);

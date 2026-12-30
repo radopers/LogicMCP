@@ -23,6 +23,7 @@
     <File Path="Language/examples/FullAdder.logic" />
     <File Path="Language/examples/GolombRuler.logic" />
     <File Path="Language/examples/GolombRulerBLB.logic" />
+    <File Path="Language/examples/Countdown.logic" />
     <File Path="Language/examples/WordOps.logic" />
     <File Path="Language/examples/PalCount.logic" />
     <File Path="Language/examples/SHA256.logic" />

@@ -1,23 +1,26 @@
 # LogicMCP
 
-**[Read the interactive technical paper](https://radopers.github.io/LogicMCP/)** · [Download version 0.2.0](https://github.com/radopers/LogicMCP/releases/tag/v0.2.0) · [MIT license](LICENSE)
+**[Read the interactive technical paper](https://radopers.github.io/LogicMCP/)** · [Download version 0.2.1](https://github.com/radopers/LogicMCP/releases/tag/v0.2.1) · [MIT license](LICENSE)
 
 **AI authorship.** The AI assistant credited as **GPT-6.3 Astra** generated the LogicMCP code, tests and documentation, including the interactive paper. Roland Adorni initiated the project and developed the original [AlgebraicBoolean method](https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html). The local AI agent Luna designed the [PalCount example](#palcount).
 
 LogicMCP lets an AI client or a Windows desktop user ask questions about Boolean networks. Describe a circuit, fix some inputs and leave others free. The same compiler and solvers can evaluate outputs, find all solutions, count them, inspect signal dependencies and generate truth tables.
 
-For example, the bundled five-mark ruler has **four** solutions up to length 11, including reflections. Try the [first MCP call](#give-an-ai-access) or run the example in the desktop app. The server includes six tools, six example networks and a [quickstart](Language/Quickstart.md).
+For example, the bundled five-mark ruler has **four** solutions up to length 11, including reflections. Try the [first MCP call](#give-an-ai-access) or run the example in the desktop app. The server includes six tools, seven example networks and a [quickstart](Language/Quickstart.md).
 
 ## Try it locally
 
-Choose one download from the [GitHub release](https://github.com/radopers/LogicMCP/releases/tag/v0.2.0). No cloud account, API key or hosted LogicMCP service is required. Review the source before running local software. These builds are unsigned.
+Choose one download from the [GitHub release](https://github.com/radopers/LogicMCP/releases/tag/v0.2.1). No cloud account, API key or hosted LogicMCP service is required. Review the source before running local software. These builds are unsigned.
 
 | What you want to do | Download | First step |
 |---|---|---|
-| Use an AI client with native MCP Bundle support on Windows x64 | [MCP Bundle](https://github.com/radopers/LogicMCP/releases/download/v0.2.0/LogicMCP-win-x64.mcpb) | Import the file into your client, review permissions and enable LogicMCP. |
-| Use another MCP client on Windows x64 | [Standalone server](https://github.com/radopers/LogicMCP/releases/download/v0.2.0/LogicMCP-Server-win-x64.zip) | Extract and configure the client to launch `LogicMCP.Server.exe` with no arguments. |
-| Explore circuits by hand on Windows x64 | [Desktop workbench](https://github.com/radopers/LogicMCP/releases/download/v0.2.0/LogicMCP-Workbench-win-x64.zip) | Extract, open `LogicMCP.WinForms.exe` and press F5. |
-| Use Linux x64 with glibc | [Linux server](https://github.com/radopers/LogicMCP/releases/download/v0.2.0/LogicMCP-linux-x64.tar.gz) | Extract to its own directory with `tar -xzf LogicMCP-linux-x64.tar.gz` and configure the absolute path to `LogicMCP.Server` with no arguments. |
+| Import an MCP Bundle on Windows x64 | [Windows MCP Bundle](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-win-x64.mcpb) | Import the file into your client, review permissions and enable LogicMCP. |
+| Import an MCP Bundle on Linux x64 with glibc | [Linux MCP Bundle](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-linux-x64.mcpb) | Import the file into your client, review permissions and enable LogicMCP. |
+| Configure a server by path on Windows x64 | [Windows server](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-Server-win-x64.zip) | Extract and configure your client to launch `LogicMCP.Server.exe` with no arguments. |
+| Configure a server by path on Linux x64 with glibc | [Linux server](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-Server-linux-x64.tar.gz) | Extract with `tar -xzf LogicMCP-Server-linux-x64.tar.gz` and configure the absolute path to `LogicMCP.Server` with no arguments. |
+| Explore circuits by hand on Windows x64 | [Windows workbench](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-Workbench-win-x64.zip) | Extract, open `LogicMCP.WinForms.exe` and press F5. |
+
+Choose the bundle for the operating system where your MCP client launches the server. If the client lacks bundle support or drops Linux executable permissions, use the matching standalone server. The graphical workbench runs on Windows only.
 
 Try this prompt after enabling the tools.
 
@@ -81,7 +84,7 @@ Example for clients that accept an `mcpServers` object. Replace the example path
 
 > Call logic_help with {}. Run the first example it gives you. Tell me which value of b works and how you know the list is complete.
 
-The first of the six [tools](Interface/tools.json), `logic_help`, returns readable text even in clients that cannot open MCP resources. Omit the topic for the [quickstart](Language/Quickstart.md). Use `{"topic":"language"}` for the language definition, `{"topic":"std"}` for the library already in scope, `grammar` for EBNF and `interface` for the command reference. With `{"topic":"GolombRuler"}` the response text can go straight into `network.source`. Other samples are `FullAdder`, `WordOps`, `GolombRulerBLB`, [`PalCount`](#palcount) and `SHA256`.
+The first of the six [tools](Interface/tools.json), `logic_help`, returns readable text even in clients that cannot open MCP resources. Omit the topic for the [quickstart](Language/Quickstart.md). Use `{"topic":"language"}` for the language definition, `{"topic":"std"}` for the library already in scope, `grammar` for EBNF and `interface` for the command reference. With `{"topic":"GolombRuler"}` the response text can go straight into `network.source`. Other samples are `FullAdder`, `WordOps`, `GolombRulerBLB`, [`Countdown`](#countdown), [`PalCount`](#palcount) and `SHA256`.
 
 The same eleven files are available as read-only MCP resources under `logicmcp://docs/`, `logicmcp://lib/` and `logicmcp://examples/`. The server does not read arbitrary client-specified file paths.
 
@@ -100,7 +103,7 @@ For a built-in example, skip copying source. The following call returns all five
 }
 ```
 
-After upgrading the executable, reconnect the MCP client and refresh its tool definitions. Server 0.2.0 adds opt-in remote hosting. The language version remains 0.2.
+After upgrading the executable, reconnect the MCP client and refresh its tool definitions. Server 0.2.1 adds Countdown, more precise diagnostics and [optional search statistics](Interface/LogicMCP.md#optional-search-statistics). The language version remains 0.2.
 
 A complete call to paste into the MCP call tab
 
@@ -118,6 +121,30 @@ A complete call to paste into the MCP call tab
 ```
 
 The first page contains x = 1 and 2. Click **Next page** to obtain 4 and 8. With a programmatic client, send the same tool name with only the returned cursor in `arguments`. The final cumulative count is `"4"`. An interrupted search never proves absence.
+
+## Countdown
+
+A seven-segment display shows **5** twice in a row while the counter ticks down. One segment is permanently dark. Which one, and what number will you see next?
+
+An AI client designed [Countdown](Language/examples/Countdown.logic) while testing the 0.2.0 bundle using only the built-in help. Choose **Countdown**, click **Load** and press **F5**, or send this call.
+
+```json
+{
+  "name": "logic_solve",
+  "arguments": {
+    "network": {"example": "Countdown"},
+    "inputs": {"start": "?", "dark": "?"},
+    "require": {"valid": 1, "seen[0]": "0x6d", "seen[1]": "0x6d"},
+    "select": ["Countdown.digit", "seen"],
+    "mode": "all",
+    "stats": true
+  }
+}
+```
+
+The only match starts at 6 with the lower-left segment dark (`dark = 16`). The real digits are 6, 5, 4, so the next display reads **4**. Removing `seen[1]` leaves four possibilities. Adding `"seen[2]":"0x6d"` rules them all out.
+
+The optional `stats` object reports 11 free input bits, the effective time limit, compilation and search times, gate count and backend. Use `"stats":true` on the initial solve or truth-table call. Each page reports its own statistics. An early stop can leave some fields unavailable.
 
 ## PalCount
 
@@ -216,4 +243,3 @@ The last command runs a hidden Windows Forms smoke test and exits. For the optio
 Run `python LogicMCP.Tests/verify_http.py --server Portable/Release/LogicMCP.Server/LogicMCP.Server.exe` to check loopback access, proxy mode, concurrent clients and handle isolation. Add `--openssl openssl` with OpenSSL on PATH to test certificate-verified HTTPS on loopback.
 
 See the [language](Language/LogicMCP.md), [worked examples](Language/Examples.md), [interface](Interface/LogicMCP.md) and [reference calls](Interface/Examples.json). The docs and examples here are project-local copies. Rebuild after changing embedded library, example or tool files.
-

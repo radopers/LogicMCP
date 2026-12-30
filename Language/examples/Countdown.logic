@@ -1,0 +1,26 @@
+// One seven-segment digit counts down modulo ten. Exactly one segment is dark.
+// From low to high, bits are top, upper right, lower right, bottom,
+// lower left, upper left, middle.
+CELL Glyph(d[4]) -> (segments[7]) {
+    WIRE table[10][7]
+    table = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f]
+    WIRE acc[11][7]
+    acc[0] = 0
+    FOR i IN 0..9 {
+        acc[i+1] = mux(d == i, acc[i], table[i])
+    }
+    segments = acc[10]
+}
+
+CELL Countdown(start[4], dark[7]) -> (valid, seen[3][7]) {
+    valid = (start < 10) & oneHot(dark)
+    WIRE digit[3][4]
+    digit[0] = start
+    FOR t IN 1..2 {
+        digit[t] = mux(digit[t-1] == 0, digit[t-1]-1, 9)
+    }
+    FOR t IN 0..2 {
+        seen[t] = Glyph(digit[t]) & !dark
+    }
+}
+TOP Countdown

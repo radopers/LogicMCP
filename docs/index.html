@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A reproducible study of how an AI agent can describe a Boolean network and ask LogicMCP to find, check and count solutions. Explore a five-mark ruler and a palindrome problem.">
-<title>LogicMCP 0.2.0 · An external Boolean solver for AI agents</title>
+<title>LogicMCP 0.2.1 · An external Boolean solver for AI agents</title>
 <style>
 :root{--ink:#152d2c;--green:#006c5d;--muted:#4c6662;--paper:#faf9f3;--line:#c9d5cb;--pale:#e7f0e8;--rust:#a84023;--mono:Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
@@ -66,7 +66,7 @@ li+li{margin-top:8px}
 <header><strong>LogicMCP</strong><nav aria-label="Paper sections"><a href="#question">Question</a><a href="#rulers">Rulers</a><a href="#engine">Solvers</a><a href="#pal">PalCount</a><a href="#limits">Limits</a><a href="https://github.com/radopers/LogicMCP">Source ↗</a></nav></header>
 <main>
 <div class="hero">
-<div class="label">Technical paper &nbsp; / &nbsp; December 2026 &nbsp; / &nbsp; LogicMCP 0.2.0</div>
+<div class="label">Technical paper &nbsp; / &nbsp; December 2026 &nbsp; / &nbsp; LogicMCP 0.2.1</div>
 <h1>An external Boolean solver<br> for AI agents</h1>
 <p class="by"><strong>AI authorship.</strong> The AI assistant credited as <strong>GPT-6.3 Astra</strong> generated the LogicMCP code, tests and documentation, including this paper.<br><strong>Roland Adorni</strong> initiated the project and developed the original <a href="https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html">AlgebraicBoolean method</a>.</p>
 <p class="lead">Can five marks on a ruler measure ten different distances in just eleven units? An AI agent can propose a layout. A harder question is how to find <em>every</em> layout and know when the search is finished.</p>
@@ -131,7 +131,7 @@ for tail in combinations(range(1, 12), 4):
 <section id="engine"><span class="label">03 / Implementation</span><div>
 <h2>How LogicMCP chooses a solver</h2>
 <p>LogicMCP has two search engines. <strong>Brute force</strong> tests assignments in batches. <strong>Algebraic</strong> applies the AlgebraicBoolean method to reason about many assignments at once. The five-mark ruler and the eight-bit PalCount example both use brute force by default, for different reasons.</p>
-<aside><strong>Can the agent choose?</strong> The agent chooses what it wants to know through <code>mode</code>. In version 0.2.0, MCP always uses <strong>Auto</strong> to choose the engine. A request has no <code>solver</code> or <code>strategy</code> field, and the response does not report which engine finished.</aside>
+<aside><strong>Can the agent choose?</strong> The agent chooses what it wants to know through <code>mode</code>. In version 0.2.1, MCP always uses <strong>Auto</strong> to choose the engine. Add <code>"stats":true</code> to see the backend used, free input bits and timings when available.</aside>
 <h3>The decision in Auto</h3>
 <p>The compiler expands loops and cells, checks the wiring and rejects cycles. LogicMCP then substitutes fixed inputs, simplifies gates and combines the required outputs into a single yes-or-no condition. Sometimes this already settles the question. If the condition is always false, there are no matches. If it is always true, a count is simply 2<sup>n</sup>, where <i>n</i> is the number of free input bits.</p>
 <p>For searches that still need work, <a href="https://github.com/radopers/LogicMCP/blob/main/LogicMCP.Solvers/Search.cs">the selection rule</a> depends on the requested result and the bits left unknown after input binding.</p>
@@ -173,7 +173,7 @@ for tail in combinations(range(1, 12), 4):
 </div></section>
 <section id="pal"><span class="label">04 / Counting</span><div>
 <h2>A question proposed by an agent</h2>
-<p>During a local trial, an AI agent called Luna designed <a href="https://github.com/radopers/LogicMCP/blob/v0.2.0/Language/examples/PalCount.logic">PalCount</a>. The network counts the ones in a word, tests whether it reads the same in both directions and reports its distance from a palindrome. Leading zeros matter.</p>
+<p>During a local trial, an AI agent called Luna designed <a href="https://github.com/radopers/LogicMCP/blob/v0.2.1/Language/examples/PalCount.logic">PalCount</a>. The network counts the ones in a word, tests whether it reads the same in both directions and reports its distance from a palindrome. Leading zeros matter.</p>
 <p>For example, <code>10100101</code> is already a palindrome. In <code>11000101</code>, the second and third mirror pairs disagree. Each mismatched pair needs exactly one bit flip, so the distance is two. Both words contain four ones.</p>
 <p>How many eight-bit words have exactly four ones and distance two?</p>
 <div class="call"><div class="bar"><span>03 &nbsp; / &nbsp; Count words</span><button data-copy="call2">Copy call</button></div><pre id="call2">{
@@ -208,12 +208,12 @@ for tail in combinations(range(1, 12), 4):
 <section><span class="label">06 / Reproduction</span><div>
 <h2>Run the examples locally</h2>
 <ol>
-<li>Open the <a href="https://github.com/radopers/LogicMCP/releases/tag/v0.2.0">0.2.0 release</a>. Choose the Windows workbench for manual testing or a local server for an MCP client.</li>
+<li>Open the <a href="https://github.com/radopers/LogicMCP/releases/tag/v0.2.1">0.2.1 release</a>. Choose the Windows workbench for manual testing or a local server for an MCP client.</li>
 <li>Paste any of the three calls into the workbench’s <strong>MCP call</strong> tab and press F5. With an agent, request <code>logic_help</code> first and then ask it to repeat the call.</li>
 <li>Inspect the model through <code>logic_help</code> with the example name. Change the ruler’s length bound from 11 to 10 in the complete source and rerun it. The expected complete count is zero.</li>
 </ol>
 <p class="small">The ruler figure computes pairwise differences in your browser. The solver calls are examples to run separately. The page works offline and sends no inputs to a service.</p>
-<p><a href="https://github.com/radopers/LogicMCP/blob/v0.2.0/Language/LogicMCP.md">Language specification</a> · <a href="https://github.com/radopers/LogicMCP/blob/v0.2.0/Interface/LogicMCP.md">Tool contract</a> · <a href="https://github.com/radopers/LogicMCP/tree/v0.2.0/LogicMCP.Tests">Tests</a></p>
+<p><a href="https://github.com/radopers/LogicMCP/blob/v0.2.1/Language/LogicMCP.md">Language specification</a> · <a href="https://github.com/radopers/LogicMCP/blob/v0.2.1/Interface/LogicMCP.md">Tool contract</a> · <a href="https://github.com/radopers/LogicMCP/tree/v0.2.1/LogicMCP.Tests">Tests</a></p>
 </div></section>
 </main>
 <footer><span>© 2026 Roland Adorni · MIT License</span><a href="#top">Back to top ↑</a></footer>
@@ -287,4 +287,3 @@ for(const button of document.querySelectorAll('[data-copy]')) button.addEventLis
 });
 </script>
 </body></html>
-

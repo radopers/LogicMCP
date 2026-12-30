@@ -8,7 +8,7 @@
         "properties": {
           "topic": {
             "type": "string",
-            "enum": ["quickstart", "language", "std", "grammar", "interface", "FullAdder", "WordOps", "GolombRuler", "GolombRulerBLB", "PalCount", "SHA256"],
+            "enum": ["quickstart", "language", "std", "grammar", "interface", "FullAdder", "WordOps", "Countdown", "GolombRuler", "GolombRulerBLB", "PalCount", "SHA256"],
             "default": "quickstart"
           }
         },
@@ -47,6 +47,7 @@
                     "enum": [
                       "FullAdder",
                       "WordOps",
+                      "Countdown",
                       "GolombRuler",
                       "GolombRulerBLB",
                       "PalCount",
@@ -271,6 +272,7 @@
                     "enum": [
                       "FullAdder",
                       "WordOps",
+                      "Countdown",
                       "GolombRuler",
                       "GolombRulerBLB",
                       "PalCount",
@@ -521,6 +523,10 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "stats": {
+            "type": "boolean",
+            "description": "Include per-call timings, effective time limit, free input bits, gate count and backend when available."
+          },
           "network": {
             "description": "Use {\"example\":\"GolombRuler\"} for a bundled program, or {\"source\":\"CELL ...\\nTOP ...\"} for a complete program. A networkId from logic_validate also works.",
             "oneOf": [
@@ -532,6 +538,7 @@
                     "enum": [
                       "FullAdder",
                       "WordOps",
+                      "Countdown",
                       "GolombRuler",
                       "GolombRulerBLB",
                       "PalCount",
@@ -776,6 +783,46 @@
       "outputSchema": {
         "type": "object",
         "$defs": {
+          "stats": {
+            "type": "object",
+            "properties": {
+              "timeLimitMs": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "compileMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "searchMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "gateCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "freeInputBits": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "backend": {
+                "type": "string",
+                "enum": [
+                  "Simplified",
+                  "Algebraic",
+                  "BitParallel",
+                  "Fallback"
+                ]
+              }
+            },
+            "required": [
+              "timeLimitMs",
+              "compileMs",
+              "searchMs"
+            ],
+            "additionalProperties": false
+          },
           "value": {
             "oneOf": [
               {
@@ -833,6 +880,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "complete"
               },
@@ -857,6 +905,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "complete"
               },
@@ -915,6 +964,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "complete"
               },
@@ -971,6 +1021,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "complete"
               },
@@ -1038,6 +1089,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "partial"
               },
@@ -1079,6 +1131,7 @@
               "verdict": {
                 "const": "sat"
               },
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "partial"
               },
@@ -1150,6 +1203,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "partial"
               },
@@ -1293,6 +1347,10 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "stats": {
+            "type": "boolean",
+            "description": "Include per-call timings, effective time limit, free input bits, gate count and backend when available."
+          },
           "network": {
             "description": "Use {\"example\":\"GolombRuler\"} for a bundled program, or {\"source\":\"CELL ...\\nTOP ...\"} for a complete program. A networkId from logic_validate also works.",
             "oneOf": [
@@ -1304,6 +1362,7 @@
                     "enum": [
                       "FullAdder",
                       "WordOps",
+                      "Countdown",
                       "GolombRuler",
                       "GolombRulerBLB",
                       "PalCount",
@@ -1454,6 +1513,46 @@
       "outputSchema": {
         "type": "object",
         "$defs": {
+          "stats": {
+            "type": "object",
+            "properties": {
+              "timeLimitMs": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "compileMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "searchMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "gateCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "freeInputBits": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "backend": {
+                "type": "string",
+                "enum": [
+                  "Simplified",
+                  "Algebraic",
+                  "BitParallel",
+                  "Fallback"
+                ]
+              }
+            },
+            "required": [
+              "timeLimitMs",
+              "compileMs",
+              "searchMs"
+            ],
+            "additionalProperties": false
+          },
           "value": {
             "oneOf": [
               {
@@ -1511,6 +1610,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "complete"
               },
@@ -1536,6 +1636,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "partial"
               },
@@ -1575,6 +1676,7 @@
           {
             "type": "object",
             "properties": {
+              "stats": { "$ref": "#/$defs/stats" },
               "status": {
                 "const": "partial"
               },
@@ -1687,6 +1789,7 @@
                     "enum": [
                       "FullAdder",
                       "WordOps",
+                      "Countdown",
                       "GolombRuler",
                       "GolombRulerBLB",
                       "PalCount",

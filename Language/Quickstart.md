@@ -56,4 +56,8 @@ Use `require` to constrain outputs and `select` to choose what a row shows. If a
 
 Try Luna's eight-bit palindrome detector with `logic_solve`. Send `{"network":{"example":"PalCount"},"inputs":{"in":"?"},"require":{"pal":1},"mode":"all"}` to see all 16 palindromes. For each input, `count` gives its number of ones and `distance` gives the fewest bit flips needed to make it a palindrome.
 
+To diagnose a faulty display, call `logic_solve` with `{"network":{"example":"Countdown"},"inputs":{"start":"?","dark":"?"},"require":{"valid":1,"seen[0]":"0x6d","seen[1]":"0x6d"},"mode":"all","select":["Countdown.digit","seen"]}`. Two readings of 5 reveal a real countdown of 6, 5, 4 with the lower-left segment dark.
+
+Add `"stats":true` to an initial solve or truth-table call to see per-page timings, the effective time limit and how many input bits remain free after binding. A cursor remembers this option.
+
 For more detail call `logic_help` with one topic. Use `language` for the full language, `std` for library source, `grammar` for EBNF, `interface` for tool arguments or an example name such as `PalCount` for ready-to-use source.

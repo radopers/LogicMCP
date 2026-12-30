@@ -6,6 +6,7 @@ These files are runnable in the [Windows workbench and MCP server](../README.md)
 |---|---:|---|
 | [FullAdder.logic](examples/FullAdder.logic) | 15 | Four connected one-bit cells with two outputs each |
 | [WordOps.logic](examples/WordOps.logic) | 8 | A choice between shifting and rotating in either direction |
+| [Countdown.logic](examples/Countdown.logic) | 22 | Find the broken segment on a countdown display from repeated readings |
 | [PalCount.logic](examples/PalCount.logic) | 19 | A palindrome detector with a population count and a distance to the nearest palindrome |
 | [GolombRuler.logic](examples/GolombRuler.logic) | 14 | A configurable ruler with 10 distances for five marks or 21 for seven |
 | [GolombRulerBLB.logic](examples/GolombRulerBLB.logic) | 45 | The original BLB method with one-hot distance maps and mapped addition |
@@ -150,6 +151,20 @@ Luna's [PalCount](examples/PalCount.logic) uses two ways to pair bits. Each `Pop
 With `TOP PalCount<4>`, evaluate `in = 0b10000011`. The three ones give `count = 3`. The outer bits match, but the next pair differs, so `pal = 0` and `distance = 1`. Clearing bit 1 produces `0b10000001`, a palindrome. Leading zeros are part of the word.
 
 Change the last line to `TOP PalCount<8>` for 16 bits. See the [README](../README.md#palcount) for the counting formula and a reverse query.
+
+## 6. Diagnose a countdown display
+
+A decimal digit counts down once per tick and wraps from 0 to 9. A single segment is permanently dark. The display reads **5**, then **5** again. Did the counter stop?
+
+[Countdown](examples/Countdown.logic) uses one bit for each segment. The mask `0x6d` lights the five segments of a 5. The output `valid` restricts `start` to decimal digits and `dark` to exactly one bit. `seen` holds the three visible patterns. Select `Countdown.digit` to see the underlying counter.
+
+| Observed pattern | Possible explanations |
+|---|---|
+| 5 | Four combinations of starting digit and dark segment |
+| 5, 5 | Only a start of 6 with the lower-left segment dark (mask 16) |
+| 5, 5, 5 | No solution under these assumptions |
+
+The real digits are 6, 5, 4. The lower-left segment distinguishes 6 from 5 and is already off for 5 and 4. The next display will therefore read 4. Try the [complete call](../README.md#countdown) and vary the number of observations.
 
 ## Checks performed during drafting
 

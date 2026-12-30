@@ -5,7 +5,8 @@ namespace LogicMCP.Solvers;
 public enum Strategy { Auto, BruteForce, Algebraic }
 public enum Answer { One, Exists, Count, All, Table }
 public record Position(BigInteger Next, BigInteger Count);
-public record Outcome(Position Position, string? Stop);
+public enum Backend { Simplified, Algebraic, BitParallel, Fallback }
+public record Outcome(Position Position, string? Stop, Backend? Backend = null);
 
 public static class Search
 {
@@ -16,33 +17,37 @@ public static class Search
     {
         BigInteger next = start.Next, count = start.Count;
         int rows = 0;
-        Outcome Stop(string? why) => new(new(next, count), why);
+        Backend? backend = null;
+        Outcome Stop(string? why) => new(new(next, count), why, backend);
         try
         {
             budget.Check();
             bool single = answer is Answer.One or Answer.Exists;
             bool countOnly = answer == Answer.Count;
+            backend = Backend.Simplified;
             if (plan.Target == 0) return Stop(null);
-            if (plan.Target == 1 && countOnly) return new(new(plan.End, plan.End), null);
+            if (plan.Target == 1 && countOnly) return new(new(plan.End, plan.End), null, backend);
 
             // Algebraic counting integrates each term over the entire Boolean
             // cube. Large intermediate expressions fall back to bit parallelism.
             if ((countOnly || single) && strategy != Strategy.BruteForce &&
                 (strategy == Strategy.Algebraic || plan.FreeBits >= 16))
             {
+                backend = Backend.Algebraic;
                 if (Algebra.TrySolve(plan, single, budget, out var total, out var first))
                 {
-                    if (countOnly || total == 0) return new(new(plan.End, total), null);
+                    if (countOnly || total == 0) return new(new(plan.End, total), null, backend);
                     int lane = (int)(first & 63);
                     if ((plan.Run(first & ~63) & (1UL << lane)) == 0)
                         throw new InvalidOperationException("The algebraic witness failed forward evaluation.");
                     if (!accept(lane)) return Stop("output");
-                    return new(new(first + 1, 1), null);
+                    return new(new(first + 1, 1), null, backend);
                 }
                 // An explicitly selected solver must never report another
                 // engine's work as its own in a race or benchmark.
                 if (strategy == Strategy.Algebraic) return Stop("expansion");
             }
+            backend = backend == Backend.Algebraic ? Backend.Fallback : Backend.BitParallel;
             BigInteger block = next & ~63;
             while (block < plan.End)
             {

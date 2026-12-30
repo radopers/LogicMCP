@@ -10,6 +10,7 @@ public sealed class Budget(int milliseconds = 10000, int memoryMiB = 256, Cancel
     readonly long start = Stopwatch.GetTimestamp();
     readonly long baseline = GC.GetAllocatedBytesForCurrentThread();
     readonly long bytes = Math.Min(memoryMiB, 1024) * 1048576L;
+    public int TimeLimitMs { get; } = Math.Min(milliseconds, 300000);
     int steps;
     public void Tick()
     {
@@ -18,7 +19,7 @@ public sealed class Budget(int milliseconds = 10000, int memoryMiB = 256, Cancel
     public void Check(long reserve = 0)
     {
         token.ThrowIfCancellationRequested();
-        if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= Math.Min(milliseconds, 300000))
+        if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= TimeLimitMs)
             throw new LimitException("time");
         if (GC.GetAllocatedBytesForCurrentThread() - baseline + reserve > bytes)
             throw new LimitException("memory");

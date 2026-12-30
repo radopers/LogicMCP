@@ -26,7 +26,7 @@ public static class McpHost
         var catalog = JsonSerializer.Deserialize<ListToolsResult>(Dispatcher.Catalog, McpJsonUtilities.DefaultOptions)!;
         return services.AddMcpServer(o =>
         {
-            o.ServerInfo = new Implementation { Name = "LogicMCP", Version = "0.2.0" };
+            o.ServerInfo = new Implementation { Name = "LogicMCP", Version = typeof(McpHost).Assembly.GetName().Version!.ToString(3) };
             o.ServerInstructions = """
                 New to LogicMCP? Call logic_help with {} first for a working example.
                 Use logic_help with {"topic":"language"} for the syntax or {"topic":"std"} for the built-in library.

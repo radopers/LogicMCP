@@ -2,7 +2,7 @@
 $ErrorActionPreference = "Stop"
 $project = Join-Path $PSScriptRoot "LogicMCP.Server/LogicMCP.Server.csproj"
 $folder = Join-Path $PSScriptRoot "Portable/Release/linux-x64"
-$archive = Join-Path $PSScriptRoot "Portable/Release/LogicMCP-linux-x64.tar.gz"
+$archive = Join-Path $PSScriptRoot "Portable/Release/LogicMCP-Server-linux-x64.tar.gz"
 dotnet publish $project -c Release -r linux-x64 --self-contained true -p:DebugType=embedded -m:1 -o $folder
 if ($LASTEXITCODE -ne 0) { throw "Linux publish failed." }
 if (!(Test-Path (Join-Path $folder "LogicMCP.Server"))) { throw "Missing Linux executable." }

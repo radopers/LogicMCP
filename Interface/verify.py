@@ -78,6 +78,7 @@ assert parse(reply["result"]["content"][0]["text"]) == reply["result"]["structur
 assert reply["result"]["isError"] is False
 
 bad_inputs = [
+    ("rulers", {"stats": "true"}), ("table", {"stats": 1}), ("page2", {"stats": True}),
     ("rulers", {"network": {"example": "std"}}),
     ("rulers", {"network": {"example": "GolombRuler", "source": "TOP oneHot<4>"}}),
     ("rulers", {"network": {"example": "GolombRuler", "libraries": []}}),

@@ -111,7 +111,8 @@ def verify(folder):
         def solve(key):
             ident = call(key, "logic_validate", network={"source": "TOP oneHot<4>"})["networkId"]
             page = call(key, "logic_solve", network=ident, inputs={"x": "?"}, require={"ok": 1},
-                        mode="all", pageSize=2)
+                        mode="all", pageSize=2, stats=True, limits={"timeMs": 60000})
+            assert page["stats"]["timeLimitMs"] == 30000 and page["stats"]["compileMs"] == 0
             return ident, page["cursor"]
 
         with ThreadPoolExecutor(2) as pool:

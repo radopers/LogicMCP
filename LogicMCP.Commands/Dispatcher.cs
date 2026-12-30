@@ -45,6 +45,7 @@ public sealed class Dispatcher(bool remote = false)
         bool solve = tool == "logic_solve", table = tool == "logic_truth_table";
         Answer mode = table ? Answer.Table : Answer.One;
         Position position = new(0, 0);
+        SearchStats? stats = null;
         try
         {
             token.ThrowIfCancellationRequested();
@@ -53,7 +54,7 @@ public sealed class Dispatcher(bool remote = false)
             if (tool == "logic_help") return Help.Answer(args);
             if ((solve || table) && args.ContainsKey("cursor"))
             {
-                Only(args, "cursor");
+                Only(args, "", "cursor");
                 page = pages.Get(owner, Text(args["cursor"], "/cursor"));
                 if (page == null || page.Tool != tool)
                     throw new Problem("Restart enumeration with the original call.", "/cursor", "CURSOR_UNAVAILABLE");
@@ -78,19 +79,30 @@ public sealed class Dispatcher(bool remote = false)
             }
             var keys = new List<string> { "network", "limits" };
             if (solve || table || tool == "logic_evaluate") keys.Add("inputs");
+            if (solve || table) keys.Add("stats");
             if (solve) keys.AddRange(["require", "mode"]);
             if (tool == "logic_analyze") keys.Add("paths");
             if (tool == "logic_evaluate" || table || (solve && mode is Answer.One or Answer.All)) keys.Add("select");
             if (mode is Answer.Table or Answer.All) keys.Add("pageSize");
-            Only(args, keys.ToArray());
+            Only(args, "", keys.ToArray());
             var limits = args.ContainsKey("limits") ? Object(args["limits"], "/limits") : new();
-            Only(limits, "memoryMiB", "timeMs");
-            int time = Integer(limits, "timeMs", 10000);
-            int memory = Integer(limits, "memoryMiB", 256);
+            Only(limits, "/limits", "memoryMiB", "timeMs");
+            int time = Integer(limits, "timeMs", 10000, parent: "/limits");
+            int memory = Integer(limits, "memoryMiB", 256, parent: "/limits");
             var budget = new Budget(remote ? Math.Min(time, 30000) : time,
                 remote ? Math.Min(memory, 256) : memory, token);
             int pageSize = Integer(args, "pageSize", 50, 1000);
-            var net = page?.Network ?? ReadNetwork(args["network"], tool == "logic_validate", owner, budget);
+            if (args.TryGetPropertyValue("stats", out var option))
+            {
+                if (option is not JsonValue flag || !flag.TryGetValue<bool>(out bool enabled))
+                    throw new Problem("Expected a boolean.", "/stats");
+                if (enabled) stats = new(budget.TimeLimitMs);
+            }
+            Network net;
+            if (stats != null && page == null && args["network"] is JsonObject) stats.Compile.Start();
+            try { net = page?.Network ?? ReadNetwork(args["network"], tool == "logic_validate", owner, budget); }
+            finally { stats?.Compile.Stop(); }
+            if (stats != null) stats.GateCount = net.Gates.Length;
             var result = Complete();
             if (tool == "logic_validate")
             {
@@ -111,9 +123,10 @@ public sealed class Dispatcher(bool remote = false)
             {
                 var selected = Select(net, args, "select");
                 var b = Bindings.Read(net, args, solve, solve || table);
+                if (stats != null) stats.FreeInputBits = b.Free.Length;
                 var plan = new Evaluation(net, b.Inputs, b.Free, b.Required, budget);
                 if (solve || table)
-                    return Enumerate(new(net, args, position, tool, strategy), mode, plan, b, selected, pageSize, budget, owner);
+                    return Enumerate(new(net, args, position, tool, strategy), mode, plan, b, selected, pageSize, budget, owner, stats);
                 plan.Run(0);
                 result["values"] = Bindings.Values(selected, plan, 0, budget);
             }
@@ -133,6 +146,8 @@ public sealed class Dispatcher(bool remote = false)
                 ["column"] = at.Column
             };
             if (ex.Instance != null) item["path"] = ex.Instance;
+            if (at.Text == "|") item["hint"] = "Use # for bitwise OR.";
+            if (at.Text == "~") item["hint"] = "Use ! for bitwise NOT.";
             if (ex is UnknownTopException)
             {
                 string? example = at.Text switch
@@ -155,7 +170,7 @@ public sealed class Dispatcher(bool remote = false)
         catch (Exception ex) when (ex is LimitException or InsufficientExecutionStackException)
         {
             string reason = ex is LimitException ? ex.Message : "expansion";
-            if (solve || table) return Response(mode, new(position, reason), new(), null);
+            if (solve || table) return Response(mode, new(position, reason), new(), null, stats);
             return new() { ["status"] = "partial", ["stoppedBy"] = reason };
         }
         catch (OperationCanceledException) { throw; }
@@ -176,13 +191,13 @@ public sealed class Dispatcher(bool remote = false)
         // declarations stay separate from the automatically loaded std library.
         if (bundle.ContainsKey("example"))
         {
-            Only(bundle, "example");
+            Only(bundle, "/network", "example");
             string example = Text(bundle["example"], "/network/example");
             if (!Help.Examples.Contains(example))
                 throw new Problem("Choose an example from " + string.Join(", ", Help.Examples) + ".", "/network/example");
             return Compiler.Compile(Help.Read(example), [], budget);
         }
-        Only(bundle, "source", "libraries");
+        Only(bundle, "/network", "source", "libraries");
         string source = Text(bundle["source"], "/network/source");
         string[] libs = bundle.ContainsKey("libraries") ? Strings(bundle["libraries"], "/network/libraries") : [];
         if (libs.Length > 128 || libs.Sum(s => (long)s.Length) + source.Length > 1_000_000) throw new LimitException("expansion");
@@ -190,7 +205,7 @@ public sealed class Dispatcher(bool remote = false)
     }
 
     JsonObject Enumerate(Page page, Answer mode, Evaluation plan, Bindings bindings,
-        Dictionary<string, Signal> selected, int pageSize, Budget budget, string owner)
+        Dictionary<string, Signal> selected, int pageSize, Budget budget, string owner, SearchStats? stats)
     {
         var rows = new JsonArray();
         var net = page.Network;
@@ -211,7 +226,10 @@ public sealed class Dispatcher(bool remote = false)
             rows.Add(row);
             return true;
         }
-        var outcome = Search.Run(plan, mode, page.Position, pageSize, Accept, budget, page.Strategy);
+        Outcome outcome;
+        stats?.Search.Start();
+        try { outcome = Search.Run(plan, mode, page.Position, pageSize, Accept, budget, page.Strategy); }
+        finally { stats?.Search.Stop(); }
         string? cursor = null;
         if (outcome.Stop is "page" or "output" && rows.Count > 0 && mode is Answer.All or Answer.Table)
         {
@@ -219,13 +237,14 @@ public sealed class Dispatcher(bool remote = false)
             try { cursor = pages.Add(owner, next, Weight(net) + next.Args.ToJsonString().Length * 2L); }
             catch (LimitException) { outcome = outcome with { Stop = "memory" }; }
         }
-        return Response(mode, outcome, rows, cursor);
+        return Response(mode, outcome, rows, cursor, stats);
     }
 
-    static JsonObject Response(Answer mode, Outcome result, JsonArray rows, string? cursor)
+    static JsonObject Response(Answer mode, Outcome result, JsonArray rows, string? cursor, SearchStats? stats)
     {
         bool complete = result.Stop == null;
         var data = new JsonObject { ["status"] = complete ? "complete" : "partial" };
+        if (stats != null) data["stats"] = stats.Report(result.Backend);
         if (!complete) data["stoppedBy"] = result.Stop;
         if (cursor != null) data["cursor"] = cursor;
         if (mode != Answer.Table)

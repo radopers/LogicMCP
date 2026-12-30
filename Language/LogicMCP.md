@@ -2,7 +2,7 @@
 
 A program describes a finite network of wires and reusable cells. Give the network input values to evaluate it. Leave some inputs free and ask for particular outputs to turn the same network into a constraint problem. Both requests use the same source.
 
-Start with [the adder](examples/FullAdder.logic), then try [word operations](examples/WordOps.logic), [Luna's palindrome detector](examples/PalCount.logic), the Golomb ruler with [binary distances](examples/GolombRuler.logic) or [BLB bitmaps](examples/GolombRulerBLB.logic), and [the SHA-256 forward test](examples/SHA256.logic). See the [walkthrough](Examples.md), [grammar](Grammar.ebnf) and [conformance cases](Conformance.md).
+Start with [the adder](examples/FullAdder.logic), then try [word operations](examples/WordOps.logic), [a faulty countdown display](examples/Countdown.logic), [Luna's palindrome detector](examples/PalCount.logic), the Golomb ruler with [binary distances](examples/GolombRuler.logic) or [BLB bitmaps](examples/GolombRulerBLB.logic), and [the SHA-256 forward test](examples/SHA256.logic). See the [walkthrough](Examples.md), [grammar](Grammar.ebnf) and [conformance cases](Conformance.md).
 
 **New in 0.2.** Cells with a single output can appear in expressions. The compiler can infer parameters from input shapes. The [standard library](lib/std.logic) defines `mux`, `oneHot` and `allDistinct` in LogicMCP. Existing ruler source works unchanged. This draft adds `shl`, `rotl`, `const(...)` and selection on expression results. See the [previous draft](0.1/LogicMCP.md) and [design review](DesignReview-0.1.md).
 

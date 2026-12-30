@@ -135,11 +135,14 @@ public class Regression
     public async Task PartialAndCancellationNeverImplyUnsat()
     {
         var timeout = Goal("all(x)", 96, "one");
+        timeout["stats"] = true;
         timeout["limits"] = new JsonObject { ["timeMs"] = 20 };
         var partial = await service.RunAsync("logic_solve", timeout, strategy: Strategy.BruteForce);
         Assert.Equal("partial", partial["status"]?.ToString());
         Assert.Equal("unknown", partial["verdict"]?.ToString());
         Assert.Equal("time", partial["stoppedBy"]?.ToString());
+        Assert.Equal(20, partial["stats"]!["timeLimitMs"]!.GetValue<int>());
+        Assert.True(partial["stats"]!["searchMs"]!.GetValue<double>() >= 0);
         using var cts = new CancellationTokenSource(30);
         timeout.Remove("limits");
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RunAsync("logic_solve", timeout, cts.Token, strategy: Strategy.BruteForce));

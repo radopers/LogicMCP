@@ -9,6 +9,7 @@ public class Compilation
 
     [Theory]
     [InlineData("FullAdder", 9)]
+    [InlineData("Countdown", 11)]
     [InlineData("WordOps", 6)]
     [InlineData("PalCount", 8)]
     [InlineData("GolombRuler", 12)]

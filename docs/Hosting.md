@@ -18,7 +18,7 @@ On Windows with the .NET SDK and PowerShell 7, from the source folder run
 .\Publish-Linux.ps1
 ```
 
-The output is `Portable/Release/LogicMCP-linux-x64.tar.gz`. Keep the displayed SHA-256 checksum. The archive includes .NET and ASP.NET Core. Use an **x86-64** Linux VM with glibc, not ARM or Alpine. The Windows workbench stays on your PC. Rebuild the archive for .NET security updates. Keep the publish directory free of credentials and personal files.
+The output is `Portable/Release/LogicMCP-Server-linux-x64.tar.gz`. Keep the displayed SHA-256 checksum. The archive includes .NET and ASP.NET Core. Use an **x86-64** Linux VM with glibc, not ARM or Alpine. The Windows workbench stays on your PC. Rebuild the archive for .NET security updates. Keep the publish directory free of credentials and personal files.
 
 ## Ubuntu on Vultr
 
@@ -31,14 +31,14 @@ These steps assume a **fresh, dedicated Ubuntu 24.04 LTS x64 instance**. They in
 
 ```powershell
 $vm = 'root@192.0.2.10'
-scp .\Portable\Release\LogicMCP-linux-x64.tar.gz .\deploy\logicmcp.service .\deploy\Caddyfile "${vm}:"
+scp .\Portable\Release\LogicMCP-Server-linux-x64.tar.gz .\deploy\logicmcp.service .\deploy\Caddyfile "${vm}:"
 ssh $vm
 ```
 
 Run the remaining shell blocks **on Ubuntu**, in the directory containing the three uploads. Confirm the checksum matches the Windows build before installing. Update Ubuntu and reboot first if required.
 
 ```bash
-sha256sum LogicMCP-linux-x64.tar.gz
+sha256sum LogicMCP-Server-linux-x64.tar.gz
 sudo apt update
 sudo apt upgrade
 sudo apt install caddy openssl curl ca-certificates libicu74 libssl3t64 zlib1g
@@ -50,9 +50,9 @@ If Caddy is unavailable from your Ubuntu sources, use its [official Ubuntu insta
 
 ```bash
 domain=mcp.example.org
-release=/opt/logicmcp/0.2.0
+release=/opt/logicmcp/0.2.1
 sudo install -d -m 755 "$release"
-sudo tar --no-same-owner --no-same-permissions -xzf LogicMCP-linux-x64.tar.gz -C "$release"
+sudo tar --no-same-owner --no-same-permissions -xzf LogicMCP-Server-linux-x64.tar.gz -C "$release"
 sudo chmod -R go-w "$release"
 sudo chmod 755 "$release/LogicMCP.Server"
 sudo ln -sfn "$release" /opt/logicmcp/current

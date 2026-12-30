@@ -17,6 +17,7 @@ public static class Help
         ["GolombRuler"] = "logicmcp://examples/GolombRuler.logic",
         ["GolombRulerBLB"] = "logicmcp://examples/GolombRulerBLB.logic",
         ["FullAdder"] = "logicmcp://examples/FullAdder.logic",
+        ["Countdown"] = "logicmcp://examples/Countdown.logic",
         ["WordOps"] = "logicmcp://examples/WordOps.logic",
         ["PalCount"] = "logicmcp://examples/PalCount.logic",
         ["SHA256"] = "logicmcp://examples/SHA256.logic"
@@ -39,7 +40,7 @@ public static class Help
 
     internal static JsonObject Answer(JsonObject args)
     {
-        Arguments.Only(args, "topic");
+        Arguments.Only(args, "", "topic");
         string topic = args.ContainsKey("topic") ? Arguments.Text(args["topic"], "/topic") : Start;
         string text = Read(topic);
         return new() { ["status"] = "complete", ["topic"] = topic, ["uri"] = Topics[topic], ["text"] = text };
