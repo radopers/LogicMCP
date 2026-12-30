@@ -37,6 +37,25 @@ jobs:
           python LogicMCP.Tests/verify_stdio.py --server Portable/Release/LogicMCP.Server/LogicMCP.Server.exe
           if ($LASTEXITCODE) { throw "stdio test failed" }
           python LogicMCP.Tests/verify_http.py --server Portable/Release/LogicMCP.Server/LogicMCP.Server.exe
+      - name: Build both MCP bundles and test the Windows bundle
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./Publish-Linux.ps1
+          python deploy/package_release.py
+          if ($LASTEXITCODE) { throw "Packaging failed" }
+          $bundle = Get-Item Portable/Release/v*/assets/LogicMCP-win-x64.mcpb
+          python -m zipfile -e $bundle.FullName unpacked
+          if ($LASTEXITCODE) { throw "Bundle extraction failed" }
+          python LogicMCP.Tests/verify_bundle.py unpacked
+      - uses: actions/upload-artifact@v6
+        if: runner.os == 'Windows'
+        with:
+          name: linux-mcpb
+          path: Portable/Release/v*/assets/LogicMCP-linux-x64.mcpb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
       - name: Publish Linux server
         if: runner.os == 'Linux'
         shell: pwsh
@@ -45,7 +64,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir extracted
-          tar -xzf Portable/Release/LogicMCP-linux-x64.tar.gz -C extracted
+          tar -xzf Portable/Release/LogicMCP-Server-linux-x64.tar.gz -C extracted
           chmod 755 extracted/LogicMCP.Server
           python LogicMCP.Tests/verify_stdio.py --server extracted/LogicMCP.Server
           python LogicMCP.Tests/verify_http.py --server extracted/LogicMCP.Server --openssl openssl
@@ -57,3 +76,24 @@ jobs:
           path: |
             Portable/Release/*/*.exe
             Portable/Release/*.tar.gz
+
+  linux-bundle:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "jsonschema>=4,<5"
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-mcpb
+          path: incoming
+      - name: Launch the Linux MCP bundle with its packaged permissions
+        run: |
+          unzip -q "$(find incoming -name 'LogicMCP-linux-x64.mcpb' -print -quit)" -d unpacked
+          python LogicMCP.Tests/verify_bundle.py unpacked
