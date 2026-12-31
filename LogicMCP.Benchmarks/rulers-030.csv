@@ -1,0 +1,13 @@
+case,bits,engine,backend,status,count,median_us,min_us,max_us,bytes,runs,transforms
+Ruler5,12,BruteForce,BitParallel,ok,4,29.00,22.80,75.10,45000,170,0
+Ruler5,12,BaseFast,BaseFast,ok,4,57435.70,54721.60,70834.90,63764760,11,215
+Ruler5,12,Algebraic,Algebraic,expansion,,18515.90,17912.80,20555.50,1864312,11,0
+Bitmap5,12,BruteForce,BitParallel,ok,4,48.45,44.50,79.60,83072,100,0
+Bitmap5,12,BaseFast,BaseFast,ok,4,200069.50,178725.60,265570.20,133590488,5,528
+Bitmap5,12,Algebraic,Algebraic,expansion,,12498.50,11891.00,21918.30,6419504,11,0
+Bitmap7,24,BruteForce,BitParallel,ok,10,2137122.90,2019368.80,2162076.70,1027248,5,0
+Bitmap7,24,BaseFast,BaseFast,expansion,,7877.50,6194.40,10674.10,20468768,11,0
+Bitmap7,24,Algebraic,Algebraic,expansion,,14408.00,14223.50,19768.20,7099584,11,0
+Ruler7,24,BruteForce,BitParallel,ok,10,485452.90,484166.90,493289.70,250352,5,0
+Ruler7,24,BaseFast,BaseFast,expansion,,8479.80,7114.90,10258.90,20137152,11,0
+Ruler7,24,Algebraic,Algebraic,expansion,,18310.80,17673.20,20350.40,4882768,11,0

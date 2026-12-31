@@ -73,6 +73,84 @@ public sealed class Evaluation
         budget.Check();
     }
 
+    // Allow an isolated comparison with the portable 64-row implementation
+    // without disabling hardware intrinsics throughout the runtime.
+    internal bool AllowVectorBatches { get; init; } = true;
+    internal int DenseProducts { get; set; }
+
+    internal bool[] TargetCone()
+    {
+        var needed = new bool[Gates.Length];
+        needed[Target] = true;
+        for (int i = Gates.Length - 1; i >= 2; i--)
+        {
+            budget.Tick();
+            if (!needed[i] || Gates[i].Op == Op.Input) continue;
+            needed[Gates[i].A] = needed[Gates[i].B] = true;
+        }
+        return needed;
+    }
+
+    // Several adjacent 64-assignment blocks share one gate dispatch.
+    // Only the target cone is needed. Before emitting any row, Search
+    // still runs the ordinary block to populate every observable signal.
+    internal sealed class Batch
+    {
+        internal static int Width => 64 * Vector<ulong>.Count;
+        readonly Vector<ulong>[] state;
+        readonly (Gate Gate, int Id)[] program;
+        readonly int length;
+        readonly Budget budget;
+        readonly int target;
+
+        internal Batch(Evaluation plan)
+        {
+            budget = plan.budget;
+            var needed = plan.TargetCone();
+            budget.Check((long)plan.Gates.Length * (Vector<ulong>.Count * 8 + 16));
+            state = new Vector<ulong>[plan.Gates.Length];
+            state[1] = Vector<ulong>.AllBitsSet;
+            target = plan.Target;
+            program = new (Gate, int)[plan.Gates.Length];
+            Span<ulong> planes = stackalloc ulong[Vector<ulong>.Count];
+            for (int i = 2; i < plan.Gates.Length; i++)
+            {
+                budget.Tick();
+                if (!needed[i]) continue;
+                var g = plan.Gates[i];
+                if (g.Op == Op.Input && g.A < BitOperations.Log2((uint)Width))
+                {
+                    for (int j = 0; j < planes.Length; j++)
+                        planes[j] = g.A < 6 ? patterns[g.A] : 0UL - (ulong)((j >> (g.A - 6)) & 1);
+                    state[i] = new(planes);
+                }
+                else program[length++] = (g, i);
+            }
+            budget.Check();
+        }
+
+        internal Vector<ulong> Run(ulong start)
+        {
+            var v = state;
+            for (int i = 0; i < length; i++)
+            {
+                if ((i & 8191) == 8191) budget.Check();
+                var (g, id) = program[i];
+                int a = g.A, b = g.B;
+                v[id] = g.Op switch
+                {
+                    Op.Input => new Vector<ulong>(0UL - ((start >> a) & 1)),
+                    Op.Not => ~v[a],
+                    Op.Xor => v[a] ^ v[b],
+                    Op.And => v[a] & v[b],
+                    Op.Or => v[a] | v[b],
+                    _ => throw new InvalidOperationException()
+                };
+            }
+            return v[target];
+        }
+    }
+
     public ulong Run(BigInteger block)
     {
         // Use a byte view for wide counters to avoid allocating a shifted

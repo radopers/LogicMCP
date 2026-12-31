@@ -4,7 +4,7 @@ using LogicMCP.Language;
 namespace LogicMCP.Solvers;
 
 /// <summary>Sparse multilinear arithmetic over Boolean inputs. Coefficients are
-/// exact integers. A term is a product of A, !A and xA = 2*A - 1 factors.
+/// exact integers with a shared power-of-two denominator. A term is a product of A, !A and xA = 2*A - 1 factors.
 /// The three bit sets are disjoint and have no machine-word width limit.</summary>
 internal sealed class Algebra(Budget budget)
 {
@@ -26,13 +26,16 @@ internal sealed class Algebra(Budget budget)
     sealed class Polynomial : Dictionary<Term, BigInteger> { }
     sealed class TooLarge : Exception { }
     readonly long startBytes = GC.GetAllocatedBytesForCurrentThread();
+    // Allow a product of 15 independent signed pairs (Pal30) to finish.
+    // Keep the independent 16 MiB allocation cutoff for Auto fallback.
+    const int WorkLimit = 300_000, TermLimit = 32_768;
     int work;
 
     void Charge()
     {
         if ((++work & 255) != 0) return;
         budget.Check();
-        if (work >= 150000 || GC.GetAllocatedBytesForCurrentThread() - startBytes > 16 * 1024 * 1024)
+        if (work >= WorkLimit || GC.GetAllocatedBytesForCurrentThread() - startBytes > 16 * 1024 * 1024)
             throw new TooLarge();
     }
 
@@ -48,7 +51,15 @@ internal sealed class Algebra(Budget budget)
                 coefficient += other;
                 continue;
             }
-            if (result.Count >= 128) throw new TooLarge();
+            // Matching all possible one-factor neighbours is quadratic.
+            // Above this threshold combine equal keys only. This changes
+            // compression, never the polynomial's value.
+            if (result.Count >= TermLimit) throw new TooLarge();
+            if (result.Count >= 16)
+            {
+                result.Add(term, coefficient);
+                return;
+            }
             bool merged = false;
             foreach (var (u, c) in result)
             {
@@ -72,12 +83,75 @@ internal sealed class Algebra(Budget budget)
         }
     }
 
-    Polynomial Linear(Polynomial a, Polynomial b, int scale = 1)
+    // P / 2^Shift represents a gate. Keep the denominator explicit so
+    // parity can be stored as (1 +/- product of signed factors) / 2.
+    readonly record struct Value(Polynomial P, int Shift = 0);
+
+    Value Normalize(Polynomial p, int shift)
     {
-        Polynomial result = new();
-        foreach (var (term, c) in a) Add(result, term, c);
-        foreach (var (term, c) in b) Add(result, term, c * scale);
-        return result;
+        if (p.Count == 0) return new(p);
+        if (shift == 0) return new(p);
+        int common = shift;
+        foreach (var c in p.Values)
+        {
+            Charge();
+            if (!c.IsEven) return new(p, shift);
+            common = Math.Min(common, (int)BigInteger.TrailingZeroCount(c));
+        }
+        foreach (var key in p.Keys) { Charge(); p[key] >>= common; }
+        return new(p, shift - common);
+    }
+
+    // 1 - x, or 1 - 2x for the sign used in XOR.
+    Value Complement(Value x, bool twice = false)
+    {
+        var p = new Polynomial { [default] = BigInteger.One << x.Shift };
+        foreach (var (term, c) in x.P) Add(p, term, twice ? -(c << 1) : -c);
+        return Normalize(p, x.Shift);
+    }
+
+    Value Product(Value a, Value b)
+    {
+        int shift = a.Shift + b.Shift;
+        if (shift > 4096) throw new TooLarge();
+        return Normalize(Multiply(a.P, b.P), shift);
+    }
+
+    // For an input or a parity prefix, extract 1-2x as a signed monomial
+    // directly, avoiding three temporary polynomials per gate.
+    static bool TrySign(Value x, out BigInteger mask, out int sign)
+    {
+        mask = sign = 0;
+        if (x.Shift == 0 && x.P.Count == 1)
+        {
+            var (term, c) = x.P.First();
+            if (c != 1 || !term.X.IsZero) return false;
+            mask = term.A | term.Not;
+            sign = term.Not.IsZero ? -1 : 1;
+            return BigInteger.IsPow2(mask);
+        }
+        if (x.Shift != 1 || x.P.Count != 2 || x.P.GetValueOrDefault(default) != 1) return false;
+        foreach (var (term, c) in x.P)
+        {
+            if (term.X.IsZero || !term.A.IsZero || !term.Not.IsZero || BigInteger.Abs(c) != 1) continue;
+            mask = term.X;
+            sign = -c.Sign;
+            return true;
+        }
+        return false;
+    }
+
+    Value Xor(Value a, Value b)
+    {
+        // 1-2(a XOR b) = (1-2a)(1-2b). Repeated signed factors cancel.
+        if (TrySign(a, out var left, out int s) && TrySign(b, out var right, out int t))
+        {
+            var mask = left ^ right;
+            if (mask.IsZero) return s == t ? new(new()) : new(new() { [default] = 1 });
+            return new(new() { [default] = 1, [new(0, 0, mask)] = -s * t }, 1);
+        }
+        var twice = Complement(Product(Complement(a, true), Complement(b, true)));
+        return Normalize(twice.P, twice.Shift + 1);
     }
 
     Polynomial Multiply(Polynomial a, Polynomial b)
@@ -98,19 +172,13 @@ internal sealed class Algebra(Budget budget)
         return result;
     }
 
-    Polynomial Build(Evaluation plan)
+    Value Build(Evaluation plan)
     {
         var gates = plan.Gates;
-        var needed = new bool[gates.Length];
-        needed[plan.Target] = true;
-        for (int i = gates.Length - 1; i >= 2; i--)
-        {
-            if (!needed[i] || gates[i].Op == Op.Input) continue;
-            needed[gates[i].A] = needed[gates[i].B] = true;
-        }
-        Polynomial[] polys = new Polynomial[gates.Length];
-        polys[0] = new();
-        var one = polys[1] = new() { [default] = 1 };
+        var needed = plan.TargetCone();
+        var polys = new Value[gates.Length];
+        polys[0] = new(new());
+        polys[1] = new(new() { [default] = 1 });
         for (int i = 2; i < gates.Length; i++)
         {
             if (!needed[i]) continue;
@@ -118,33 +186,21 @@ internal sealed class Algebra(Budget budget)
             var g = gates[i];
             if (g.Op == Op.Input)
             {
-                polys[i] = new() { [new(BigInteger.One << g.A, 0, 0)] = 1 };
+                polys[i] = new(new() { [new(BigInteger.One << g.A, 0, 0)] = 1 });
                 continue;
             }
             var a = polys[g.A];
             var b = polys[g.B];
             polys[i] = g.Op switch
             {
-                Op.Not => Linear(one, a, -1),
-                Op.And => Multiply(a, b),
-                Op.Or => Linear(one, Multiply(Linear(one, a, -1), Linear(one, b, -1)), -1),
-                // A parity chain's 1-2*P collapses to one signed product.
-                Op.Xor => Parity(a.Count >= b.Count ? a : b, a.Count >= b.Count ? b : a),
+                Op.Not => Complement(a),
+                Op.And => Product(a, b),
+                Op.Or => Complement(Product(Complement(a), Complement(b))),
+                Op.Xor => Xor(a, b),
                 _ => throw new InvalidOperationException()
             };
         }
         return polys[plan.Target];
-    }
-
-    Polynomial Parity(Polynomial prefix, Polynomial next)
-    {
-        // Copy an already compact prefix directly. Recompacting all earlier
-        // terms at every gate makes long parity chains needlessly expensive.
-        var result = new Polynomial();
-        foreach (var pair in prefix) result.Add(pair.Key, pair.Value);
-        var sign = Linear(new() { [default] = 1 }, prefix, -2);
-        foreach (var (term, c) in Multiply(next, sign)) Add(result, term, c);
-        return result;
     }
 
     BigInteger Sum(Polynomial p, int dimensions)
@@ -238,9 +294,11 @@ internal sealed class Algebra(Budget budget)
             if (LiteralProduct(plan, budget, out count, out first)) return true;
             var solver = new Algebra(budget);
             var p = solver.Build(plan);
-            count = solver.Sum(p, plan.FreeBits);
+            var numerator = solver.Sum(p.P, plan.FreeBits);
+            count = numerator >> p.Shift;
+            if ((count << p.Shift) != numerator) throw new InvalidOperationException("Nonintegral algebraic count.");
             if (count < 0 || count > plan.End) throw new InvalidOperationException("Algebraic count outside domain.");
-            if (witness && count > 0) first = solver.Witness(p, plan.FreeBits);
+            if (witness && count > 0) first = solver.Witness(p.P, plan.FreeBits);
             budget.Check();
             return true;
         }

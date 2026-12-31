@@ -1,6 +1,6 @@
 # LogicMCP
 
-**[Read the interactive technical paper](https://radopers.github.io/LogicMCP/)** · [Download version 0.2.1](https://github.com/radopers/LogicMCP/releases/tag/v0.2.1) · [MIT license](LICENSE)
+**[Read the interactive technical paper](https://radopers.github.io/LogicMCP/)** · [Download version 0.3.0](https://github.com/radopers/LogicMCP/releases/tag/v0.3.0) · [MIT license](LICENSE)
 
 **AI authorship.** The AI assistant credited as **GPT-6.3 Astra** generated the LogicMCP code, tests and documentation, including the interactive paper. Roland Adorni initiated the project and developed the original [AlgebraicBoolean method](https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html). The local AI agent Luna designed the [PalCount example](#palcount).
 
@@ -10,15 +10,15 @@ For example, the bundled five-mark ruler has **four** solutions up to length 11,
 
 ## Try it locally
 
-Choose one download from the [GitHub release](https://github.com/radopers/LogicMCP/releases/tag/v0.2.1). No cloud account, API key or hosted LogicMCP service is required. Review the source before running local software. These builds are unsigned.
+Choose one download from the [GitHub release](https://github.com/radopers/LogicMCP/releases/tag/v0.3.0). No cloud account, API key or hosted LogicMCP service is required. Review the source before running local software. These builds are unsigned.
 
 | What you want to do | Download | First step |
 |---|---|---|
-| Import an MCP Bundle on Windows x64 | [Windows MCP Bundle](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-win-x64.mcpb) | Import the file into your client, review permissions and enable LogicMCP. |
-| Import an MCP Bundle on Linux x64 with glibc | [Linux MCP Bundle](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-linux-x64.mcpb) | Import the file into your client, review permissions and enable LogicMCP. |
-| Configure a server by path on Windows x64 | [Windows server](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-Server-win-x64.zip) | Extract and configure your client to launch `LogicMCP.Server.exe` with no arguments. |
-| Configure a server by path on Linux x64 with glibc | [Linux server](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-Server-linux-x64.tar.gz) | Extract with `tar -xzf LogicMCP-Server-linux-x64.tar.gz` and configure the absolute path to `LogicMCP.Server` with no arguments. |
-| Explore circuits by hand on Windows x64 | [Windows workbench](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-Workbench-win-x64.zip) | Extract, open `LogicMCP.WinForms.exe` and press F5. |
+| Import an MCP Bundle on Windows x64 | [Windows MCP Bundle](https://github.com/radopers/LogicMCP/releases/download/v0.3.0/LogicMCP-win-x64.mcpb) | Import the file into your client, review permissions and enable LogicMCP. |
+| Import an MCP Bundle on Linux x64 with glibc | [Linux MCP Bundle](https://github.com/radopers/LogicMCP/releases/download/v0.3.0/LogicMCP-linux-x64.mcpb) | Import the file into your client, review permissions and enable LogicMCP. |
+| Configure a server by path on Windows x64 | [Windows server](https://github.com/radopers/LogicMCP/releases/download/v0.3.0/LogicMCP-Server-win-x64.zip) | Extract and configure your client to launch `LogicMCP.Server.exe` with no arguments. |
+| Configure a server by path on Linux x64 with glibc | [Linux server](https://github.com/radopers/LogicMCP/releases/download/v0.3.0/LogicMCP-Server-linux-x64.tar.gz) | Extract with `tar -xzf LogicMCP-Server-linux-x64.tar.gz` and configure the absolute path to `LogicMCP.Server` with no arguments. |
+| Explore circuits by hand on Windows x64 | [Windows workbench](https://github.com/radopers/LogicMCP/releases/download/v0.3.0/LogicMCP-Workbench-win-x64.zip) | Extract, open `LogicMCP.WinForms.exe` and press F5. |
 
 Choose the bundle for the operating system where your MCP client launches the server. If the client lacks bundle support or drops Linux executable permissions, use the matching standalone server. The graphical workbench runs on Windows only.
 
@@ -103,7 +103,7 @@ For a built-in example, skip copying source. The following call returns all five
 }
 ```
 
-After upgrading the executable, reconnect the MCP client and refresh its tool definitions. Server 0.2.1 adds Countdown, more precise diagnostics and [optional search statistics](Interface/LogicMCP.md#optional-search-statistics). The language version remains 0.2.
+After upgrading the executable, reconnect the MCP client and refresh its tool definitions. Server 0.3.0 improves automatic solver selection and vectorized search. The six tools, [optional statistics](Interface/LogicMCP.md#optional-search-statistics) and language version 0.2 remain compatible.
 
 A complete call to paste into the MCP call tab
 
@@ -203,20 +203,22 @@ Here, six choices of mismatched pairs, two choices for the `11` pair and four or
 
 ### How LogicMCP chooses a solver
 
-MCP requests and the workbench’s **MCP call** tab use **Auto**. The request mode specifies the desired result. There is no solver parameter or engine name in the response. In the Windows **Bindings** tab, select **Solve** with **one**, **exists** or **count** to choose an engine or compare both.
+MCP requests and the workbench’s **MCP call** tab use **Auto**. The request mode specifies the desired result. The solver choice stays local. Optional stats identify the backend family. In the Windows **Bindings** tab, select **Solve** with **one**, **exists** or **count** to choose an engine or compare all four. See the [benchmark report](LogicMCP.Benchmarks/Release-0.3.0.md) for measurements and reproduction steps.
 
 The [interactive parity example](https://radopers.github.io/LogicMCP/#engine) shows why the number of free bits matters. For a count on the same 16-bit circuit, leaving all bits free starts with Algebraic. Fixing one bit leaves 15 free and selects Brute force. The [selection rule](LogicMCP.Solvers/Search.cs) runs after simplification, which can settle constant conditions directly.
 
 The compiler first checks **all** bit dependencies, including unused wires. Per-query optimization happens later. Inspection therefore preserves structural dependencies even if a constant would let the evaluator eliminate a gate.
 
-- **Brute force** processes 64 assignments per unsigned machine word. Each bit position in that word is one case. Higher input bits use an arbitrary-precision counter. All-solutions and truth-table requests use this path for stable lexicographic order.
-- **Algebraic** implements the AlgebraicBoolean approach. It uses arbitrary-precision integer coefficients and three disjoint masks for A, !A and xA = 2A − 1. Multiplication discards contradictory factors and normalizes signs. Compression compares the two coefficient values at A = 0 and A = 1 for terms with a common remainder. Signed factors help collapse parity products. Counting sums each term over all assignments. A signed factor sums to zero. Each ordinary literal fixes one bit. To find a witness the solver successively restricts the polynomial. Literal products also have a direct path. Every returned solution is checked against the unfused circuit.
-- **Auto** uses brute force for fewer than 16 free bits and tries bounded algebraic processing first for one, exists and count requests with 16 or more free bits. If the algebraic pass grows too large, Auto falls back to enumeration within the remaining budget. Explicit Algebraic reports a partial expansion stop instead. The symbolic implementation is an initial bounded engine. It does not guarantee minimum term counts or accelerate every product.
-- **Race** and **Compare** are local controls for one, exists and count. [Comparison.cs](LogicMCP.Commands/Comparison.cs) gives each worker the same request and its own budget. Race cancels the other worker after a complete answer. Compare waits for both, checks matching verdicts and counts when both finish, and displays elapsed times including setup. Parallel timings reflect contention and are indicative only. Local preferences are outside the portable MCP call. The server uses Auto.
+- **Brute force** evaluates 64 assignments per word. On supported CPUs, it evaluates several adjacent words per vector and skips gates unrelated to the target. Before emitting a row it evaluates the full block so that probes and selected values are available. All-solutions and truth-table requests use enumeration for stable order.
+- **Base** uses only positive literals. It multiplies each pair of terms directly, taking the union of their variable sets and adding the product of their integer coefficients.
+- **Base fast** uses the same representation. It switches to subset zeta and Möbius transforms for sufficiently dense products involving at most 16 distinct variables. Sparse products still use direct multiplication.
+- **Extended** (called `Algebraic` in timings) uses disjoint masks for A, !A and xA = 2A − 1. It cancels contradictory factors, combines signs, and uses exact shared powers of two as denominators to compress parity. Every algebraic witness is checked by forward evaluation.
+- **Auto** enumerates below 16 free bits. From 16 bits it can use Extended for parity or Base fast for a small set of active inputs. Other mixed circuits generally switch to Extended at 20 bits. For a single witness it can first test the initial 64 assignments. If Extended grows too large, Auto can still enumerate within the remaining budget. Forced algebraic engines return a partial stop on expansion.
+- **Race** runs Brute force and Extended concurrently and cancels outstanding work on a conclusive result. **Compare** runs all four sequentially and checks completed verdicts, counts and rows. Each engine has its own full budget. Elapsed times include setup. Hover over the summary for the full timing line.
 
 ### Practical limits
 
-The language has no fixed-size unknown mask. Individual jobs are bounded. Defaults are 10 seconds and 256 MiB per worker. Host ceilings include 300 seconds, 1,024 MiB, 1,000,000 source characters, 128 project libraries, 48 shape dimensions, approximately two million gates and 1 MiB of structured result per page. Allocation checks conservatively count managed allocations on the executing worker. They are cooperative safeguards, not operating-system memory isolation. The symbolic pass limits expression size, operations and allocations separately. An intractable query can still time out.
+The language has no fixed-size unknown mask. Individual jobs are bounded. Defaults are 10 seconds and 256 MiB per worker. Host ceilings include 300 seconds, 1,024 MiB, 1,000,000 source characters, 128 project libraries, 48 shape dimensions, approximately two million gates and 1 MiB of structured result per page. Allocation checks conservatively count managed allocations on the executing worker. They are cooperative safeguards, not operating-system memory isolation. Extended caps each polynomial at 32,768 terms, checks a 300,000-unit work budget and retains a 16 MiB allocation guard. The Base variants cap each polynomial at 131,072 terms. An intractable query can still time out.
 
 Network IDs expire after 30 idle minutes. Cursors expire 30 minutes after issue. Both disappear on restart. Remote handles belong to the issuing client key. Local HTTP clients share a trusted workspace, so treat the handles as private. The two in-memory stores are separately bounded. A fresh portable call recovers an expired query. Results are exact within the declared input widths. `partial` is never sufficient to infer that no solution exists.
 

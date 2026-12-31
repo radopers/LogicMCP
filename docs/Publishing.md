@@ -1,6 +1,6 @@
 # Publish a local LogicMCP release
 
-This guide covers `radopers/LogicMCP` version `0.2.1`. GitHub hosts the source, article and downloads. The MCP Registry entry points to separate Windows and glibc Linux x64 bundles. Users run the solver on their own machines. The optional [hosting guide](Hosting.md) is independent.
+This guide covers `radopers/LogicMCP` version `0.3.0`. GitHub hosts the source, article and downloads. The MCP Registry entry points to separate Windows and glibc Linux x64 bundles. Users run the solver on their own machines. The optional [hosting guide](Hosting.md) is independent.
 
 ## 1. Upload the source
 
@@ -25,8 +25,8 @@ Open **Settings → Pages**. Under **Build and deployment**, select **Deploy fro
 
 ## 3. Create the GitHub release
 
-1. Open [New release](https://github.com/radopers/LogicMCP/releases/new). Select **Choose a tag**, enter `v0.2.1` including the v, and choose **Create new tag** on `main`.
-2. Enter `LogicMCP 0.2.1` as the title. Paste the raw Markdown from [Release-0.2.1.md](Release-0.2.1.md) into the description.
+1. Open [New release](https://github.com/radopers/LogicMCP/releases/new). Select **Choose a tag**, enter `v0.3.0` including the v, and choose **Create new tag** on `main`.
+2. Enter `LogicMCP 0.3.0` as the title. Paste the raw Markdown from [Release-0.3.0.md](Release-0.3.0.md) into the description.
 3. Attach exactly these six files from the prepared `assets` directory. Keep the names and the bundle bytes unchanged.
 
 | Release file | Purpose |
@@ -39,7 +39,7 @@ Open **Settings → Pages**. Under **Build and deployment**, select **Deploy fro
 | `SHA256SUMS.txt` | Verify the five downloads |
 
 4. Review the tag, target, description and all six attachments. Publish the release when ready. GitHub provides the source archives automatically.
-5. Download the [Windows bundle](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-win-x64.mcpb) and [Linux bundle](https://github.com/radopers/LogicMCP/releases/download/v0.2.1/LogicMCP-linux-x64.mcpb) in a private browser window. Keep the original filenames. From PowerShell in the source folder, check both downloads against the Registry metadata.
+5. Download the [Windows bundle](https://github.com/radopers/LogicMCP/releases/download/v0.3.0/LogicMCP-win-x64.mcpb) and [Linux bundle](https://github.com/radopers/LogicMCP/releases/download/v0.3.0/LogicMCP-linux-x64.mcpb) in a private browser window. Keep the original filenames. From PowerShell in the source folder, check both downloads against the Registry metadata.
 
 ```powershell
 $packages = (Get-Content -Raw .\server.json | ConvertFrom-Json).packages
@@ -71,7 +71,7 @@ mcp-publisher validate server.json
 mcp-publisher login github
 ```
 
-4. Check that the metadata shows version `0.2.1` and both bundle URLs. When ready to make the listing public, run
+4. Check that the metadata shows version `0.3.0` and both bundle URLs. When ready to make the listing public, run
 
 ```powershell
 mcp-publisher publish
@@ -90,6 +90,6 @@ Skip this section when using the prepared files. Rebuilding can change checksums
 python .\deploy\package_release.py
 ```
 
-The packager reads the Release outputs and the runtime license notices in the NuGet build cache. Use only the six files under `Portable/Release/v0.2.1/assets` for this release. The neighboring `server.json` corresponds to that exact build. If rebuilding before publication, update the root metadata to match. The packager uses `deploy/manifest.json` for Windows and derives the Linux manifest with its own executable and platform. Unpack each bundle into a separate empty directory with `mcpb unpack`. Validate each extracted `manifest.json` with `mcpb validate` and run `python LogicMCP.Tests/verify_bundle.py <directory>` on its matching operating system.
+The packager reads the Release outputs and the runtime license notices in the NuGet build cache. Use only the six files under `Portable/Release/v0.3.0/assets` for this release. The neighboring `server.json` corresponds to that exact build. If rebuilding before publication, update the root metadata to match. The packager uses `deploy/manifest.json` for Windows and derives the Linux manifest with its own executable and platform. Unpack each bundle into a separate empty directory with `mcpb unpack`. Validate each extracted `manifest.json` with `mcpb validate` and run `python LogicMCP.Tests/verify_bundle.py <directory>` on its matching operating system.
 
 Use a new version and tag for a changed public release. Update the application version, manifest, links, release notes and generated Registry file together. [Registry versions are immutable](https://modelcontextprotocol.io/registry/versioning).

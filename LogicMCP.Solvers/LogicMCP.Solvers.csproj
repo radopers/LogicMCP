@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../LogicMCP.Core/LogicMCP.Core.csproj" />
+    <InternalsVisibleTo Include="LogicMCP.Tests" />
+    <InternalsVisibleTo Include="LogicMCP.Benchmarks" />
   </ItemGroup>
 </Project>

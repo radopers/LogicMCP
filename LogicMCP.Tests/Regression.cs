@@ -107,15 +107,16 @@ public class Regression
             string[] terms = Enumerable.Range(0, 8).Where(i => (table & (1 << i)) != 0).Select(i => $"(x == {i})").ToArray();
             var args = Goal(table == 0 ? "0" : string.Join(" # ", terms), 3);
             int expected = BitOperations.PopCount((uint)table);
-            foreach (var engine in new[] { Strategy.BruteForce, Strategy.Algebraic })
+            foreach (var engine in Enum.GetValues<Strategy>())
             {
+                args["mode"] = "count";
                 var result = await service.RunAsync("logic_solve", args, strategy: engine);
                 Assert.Equal(expected.ToString(), result["count"]?.ToString());
+                args["mode"] = "one";
+                var one = await service.RunAsync("logic_solve", args, strategy: engine);
+                Assert.Equal(table == 0 ? "unsat" : "sat", one["verdict"]?.ToString());
+                if (table != 0) Assert.Equal(BitOperations.TrailingZeroCount((uint)table).ToString(), one["rows"]![0]!["inputs"]!["x"]!.ToString());
             }
-            args["mode"] = "one";
-            var one = await service.RunAsync("logic_solve", args, strategy: Strategy.Algebraic);
-            Assert.Equal(table == 0 ? "unsat" : "sat", one["verdict"]?.ToString());
-            if (table != 0) Assert.Equal(BitOperations.TrailingZeroCount((uint)table).ToString(), one["rows"]![0]!["inputs"]!["x"]!.ToString());
         }
     }
 
@@ -152,6 +153,10 @@ public class Regression
         Assert.Equal("8", compare.Result["count"]!.ToString());
         Assert.Contains("Algebraic", compare.Timing);
         Assert.Contains("BruteForce", compare.Timing);
+        Assert.Contains("Base ", compare.Timing);
+        Assert.Contains("BaseFast ", compare.Timing);
+        var first = await Comparison.RunAsync(service, Goal("parity(x)", 8, "one"), false, default);
+        Assert.Equal("1", first.Result["rows"]![0]!["inputs"]!["x"]!.ToString());
     }
 
     [Theory]

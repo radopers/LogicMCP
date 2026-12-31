@@ -35,7 +35,7 @@ public sealed partial class Workbench
             var timer = Stopwatch.StartNew();
             string? timing = null;
             JsonObject result;
-            if (choice >= 3) (result, timing) = await Comparison.RunAsync(dispatcher, args, choice == 3, active.Token);
+            if (choice >= 5) (result, timing) = await Comparison.RunAsync(dispatcher, args, choice == 5, active.Token);
             else result = await dispatcher.RunAsync(name, args, active.Token, strategy: (Strategy)choice);
             active.Token.ThrowIfCancellationRequested();
             if (fromForm && name == "logic_validate" && result["networkId"] != null) Bind(result);

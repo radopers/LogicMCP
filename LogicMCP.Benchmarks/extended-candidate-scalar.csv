@@ -1,0 +1,9 @@
+case,bits,engine,budget_ms,budget_MiB,status,count,search_ms,allocated_MiB,transforms
+Pal30,30,Algebraic,30000,256,ok,32768,43.047,10.94,0
+Pal30,30,Auto,30000,256,ok,32768,8.862,10.92,0
+Pal30,30,Algebraic,30000,256,ok,32768,9.151,10.92,0
+Pal30,30,Auto,30000,256,ok,32768,9.732,10.93,0
+Pal30,30,Algebraic,30000,256,ok,32768,7.302,10.92,0
+Pal30,30,Auto,30000,256,ok,32768,8.784,10.93,0
+Pal30,30,Algebraic,30000,256,ok,32768,7.429,10.92,0
+Pal30,30,Auto,30000,256,ok,32768,9.489,10.93,0

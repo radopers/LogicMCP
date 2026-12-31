@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A reproducible study of how an AI agent can describe a Boolean network and ask LogicMCP to find, check and count solutions. Explore a five-mark ruler and a palindrome problem.">
-<title>LogicMCP 0.2.1 · An external Boolean solver for AI agents</title>
+<title>LogicMCP 0.3.0 · An external Boolean solver for AI agents</title>
 <style>
 :root{--ink:#152d2c;--green:#006c5d;--muted:#4c6662;--paper:#faf9f3;--line:#c9d5cb;--pale:#e7f0e8;--rust:#a84023;--mono:Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
@@ -66,7 +66,7 @@ li+li{margin-top:8px}
 <header><strong>LogicMCP</strong><nav aria-label="Paper sections"><a href="#question">Question</a><a href="#rulers">Rulers</a><a href="#engine">Solvers</a><a href="#pal">PalCount</a><a href="#limits">Limits</a><a href="https://github.com/radopers/LogicMCP">Source ↗</a></nav></header>
 <main>
 <div class="hero">
-<div class="label">Technical paper &nbsp; / &nbsp; December 2026 &nbsp; / &nbsp; LogicMCP 0.2.1</div>
+<div class="label">Technical paper &nbsp; / &nbsp; December 2026 &nbsp; / &nbsp; LogicMCP 0.3.0</div>
 <h1>An external Boolean solver<br> for AI agents</h1>
 <p class="by"><strong>AI authorship.</strong> The AI assistant credited as <strong>GPT-6.3 Astra</strong> generated the LogicMCP code, tests and documentation, including this paper.<br><strong>Roland Adorni</strong> initiated the project and developed the original <a href="https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html">AlgebraicBoolean method</a>.</p>
 <p class="lead">Can five marks on a ruler measure ten different distances in just eleven units? An AI agent can propose a layout. A harder question is how to find <em>every</em> layout and know when the search is finished.</p>
@@ -130,24 +130,42 @@ for tail in combinations(range(1, 12), 4):
 </div></section>
 <section id="engine"><span class="label">03 / Implementation</span><div>
 <h2>How LogicMCP chooses a solver</h2>
-<p>LogicMCP has two search engines. <strong>Brute force</strong> tests assignments in batches. <strong>Algebraic</strong> applies the AlgebraicBoolean method to reason about many assignments at once. The five-mark ruler and the eight-bit PalCount example both use brute force by default, for different reasons.</p>
-<aside><strong>Can the agent choose?</strong> The agent chooses what it wants to know through <code>mode</code>. In version 0.2.1, MCP always uses <strong>Auto</strong> to choose the engine. Add <code>"stats":true</code> to see the backend used, free input bits and timings when available.</aside>
+<p>A ruler with seven marks has six gaps. Give each gap four free bits and the search spans 16,777,216 assignments. On the test machine, brute force counted the ten valid assignments in under half a second for the arithmetic model. The algebraic engines reached their expansion limits. On 96-bit parity, the picture reverses. Extended counted 2<sup>95</sup> matches in about 30 microseconds.</p>
+<aside><strong>Can the agent choose?</strong> The agent chooses what it wants to know through <code>mode</code>. In version 0.3.0, MCP always uses <strong>Auto</strong> to choose the engine. Add <code>"stats":true</code> to see the backend used, free input bits and timings when available.</aside>
 <h3>The decision in Auto</h3>
 <p>The compiler expands loops and cells, checks the wiring and rejects cycles. LogicMCP then substitutes fixed inputs, simplifies gates and combines the required outputs into a single yes-or-no condition. Sometimes this already settles the question. If the condition is always false, there are no matches. If it is always true, a count is simply 2<sup>n</sup>, where <i>n</i> is the number of free input bits.</p>
 <p>For searches that still need work, <a href="https://github.com/radopers/LogicMCP/blob/main/LogicMCP.Solvers/Search.cs">the selection rule</a> depends on the requested result and the bits left unknown after input binding.</p>
 <table><thead><tr><th>Request</th><th>Free bits</th><th>First engine</th></tr></thead><tbody>
 <tr><td>All solutions (<code>all</code>) or a truth table</td><td>Any</td><td>Brute force, for stable page order</td></tr>
 <tr><td><code>one</code>, <code>exists</code> or <code>count</code></td><td>0–15</td><td>Brute force</td></tr>
-<tr><td><code>one</code>, <code>exists</code> or <code>count</code></td><td>16 or more</td><td>Algebraic first</td></tr>
+<tr><td>Counts and single witnesses</td><td>16–19</td><td>Usually brute force, with shortcuts below</td></tr>
+<tr><td>Counts and single witnesses</td><td>20+</td><td>Usually Extended, with shortcuts below</td></tr>
 </tbody></table>
-<p>The 16-bit threshold is a design choice in this version. It does not guarantee which engine will be faster. If the algebraic expansion exceeds its internal limits, Auto switches to brute force with the remaining budget. Exhausting the overall time or memory budget can still produce a <code>partial</code> answer.</p>
-<h3>Brute force · 64 assignments per pass</h3>
+<p>From 16 free bits, a request for one witness or an existence check first tries the initial 64 assignments. For a folded circuit of up to 512 gates, Auto examines only the gates that can affect the answer. At most one AND or OR gate in that set favors Extended. With more such gates and at most eight relevant inputs, Auto uses Base fast. The other cases follow the table. If Extended reaches its expansion limit, Auto tries enumeration with the remaining budget. An exhausted budget can still yield a <code>partial</code> answer.</p>
+<h3>Brute force · many assignments in one instruction</h3>
 <p>The ruler query asks for <code>all</code> solutions. Four three-bit gaps give 12 free bits and 4,096 possible assignments, including zeros and overlong layouts. Imagine writing a truth table with one row per assignment. LogicMCP packs 64 rows of each binary signal into one machine word. A single bitwise AND then evaluates that gate for all 64 rows.</p>
-<p>For the ruler, 64 batches cover the entire search. The final word of each batch indicates which rows satisfy <code>valid = 1</code>. The solver returns those rows in order. For the <a href="#pal">PalCount query</a> it only needs to count the set bits. That request uses <code>count</code>, but the input has just eight free bits, below the threshold.</p>
+<p>The five-mark model needs 64 such words. With suitable hardware, a single instruction can operate on several words at once (SIMD). The test CPU handles four words, or 256 assignments, together. A portable path processes one word at a time. The solver evaluates the full circuit for returned rows so that internal probes remain available.</p>
 <h3>Algebraic · count by summing a polynomial</h3>
 <p>Start with the two-bit XOR from the opening example. On Boolean inputs its output equals the integer polynomial <i>a + b − 2ab</i>. Sum each term over the four possible inputs. Each of <i>a</i> and <i>b</i> equals 1 twice. Their product equals 1 once. The count is therefore 2 + 2 − 2 × 1 = <strong>2</strong>.</p>
-<p>The <a href="https://github.com/radopers/LogicMCP/blob/main/LogicMCP.Solvers/Algebra.cs">algebraic engine</a> builds the condition from gate expressions using exact integer coefficients. It simplifies products using identities such as <i>a² = a</i> and <i>a(1 − a) = 0</i>. A product fixing <i>k</i> of <i>n</i> bits is true on 2<sup>n−k</sup> assignments. A remaining signed factor <i>2a − 1</i> cancels when summed over both values of its bit. Compact expressions can therefore give an exact count without visiting every assignment.</p>
+<p><strong>Base</strong> stores a coefficient for each product of positive variables. Multiplication combines every pair of products, using <i>a² = a</i>. <strong>Base fast</strong> keeps this representation. For dense products on up to 16 variables, a subset zeta transform evaluates both factors on their local truth table. After pointwise multiplication, a Möbius transform recovers the coefficients. Sparse products use the original pair loop.</p>
+<p><strong>Extended</strong> also stores complemented factors <i>1 − a</i> and signed factors <i>2a − 1</i>. Contradictions vanish because <i>a(1 − a) = 0</i>. Squaring a signed factor gives one. A shared power-of-two denominator keeps parity exact, using the identity below.</p>
+<div class="equation">1 − 2(a XOR b) = (1 − 2a)(1 − 2b)</div>
+<p>A product fixing <i>k</i> of <i>n</i> bits contributes on 2<sup>n−k</sup> assignments. A remaining signed factor cancels when summed over both values of its bit. A long parity chain can therefore stay compact.</p>
 <p>To find a single solution, the engine can fix one bit at a time, keeping a branch with a positive count. It also handles simple products of required bits directly. LogicMCP evaluates a proposed solution against the circuit before returning it. The <a href="https://radopers.github.io/AlgebraicBoolean/AlgebraicBoolean.html">AlgebraicBoolean paper</a> develops the underlying method.</p>
+<h3 id="timings">Which solver wins?</h3>
+<p>Change the circuit to compare measured count times. Each completed run was checked against an expected answer. An expansion stop gives no count, however quickly it happens.</p>
+<div class="controls" id="bench-controls" role="group" aria-label="Measured example">
+<button aria-pressed="true">Ruler 7</button><button aria-pressed="false">BLB 7</button><button aria-pressed="false">Overlap 12</button><button aria-pressed="false">Rotate 96</button><button aria-pressed="false">Parity 96</button>
+</div>
+<div id="bench-result" aria-live="polite">
+<table><thead><tr><th>Solver</th><th>Outcome</th><th>Elapsed</th></tr></thead><tbody id="bench-rows">
+<tr><td>Brute force</td><td>Complete</td><td>485 ms</td></tr>
+<tr><td>Base fast</td><td>Expansion stop</td><td>8.48 ms</td></tr>
+<tr><td>Extended</td><td>Expansion stop</td><td>18.31 ms</td></tr>
+</tbody></table>
+<aside id="bench-note">Ten solutions at length 25 or less. Arithmetic distances let brute force finish in under half a second.</aside>
+</div>
+<p class="small">Recorded Windows x64 Release runs on .NET 10, excluding compilation and plan setup. Completed times are medians. Stops show time spent before a guard fired. The two ruler comparisons omit standard Base. <a href="https://github.com/radopers/LogicMCP/tree/v0.3.0/LogicMCP.Benchmarks">Data and method</a></p>
 <h3>Try it · change one input bit</h3>
 <p>How many 16-bit words have an odd number of ones? The circuit stays exactly the same in both settings below. Toggle the highest bit between free and fixed, then copy the updated call to run it.</p>
 <div class="controls" id="parity-settings" role="group" aria-label="Highest bit of the 16-bit word">
@@ -166,14 +184,14 @@ for tail in combinations(range(1, 12), 4):
   }
 }</pre></div>
 <p>Flipping the lowest bit pairs each odd word with exactly one even word. Half the words qualify in either setting. Fixing the highest bit leaves 15 free bits, so Auto starts with brute force and the count drops from 32,768 to 16,384. Changing the request to <code>all</code> would select brute force in both settings.</p>
-<p class="small">The controls illustrate the selection rule and show expected counts. Both engines were checked separately on both inputs. The browser does not run the C# solver.</p>
+<p class="small">The control illustrates the selection rule for parity. The browser shows expected counts and recorded measurements. Run the C# solver locally to measure your machine.</p>
 <h3>Choosing an engine in the Windows workbench</h3>
-<p>On the <strong>Bindings</strong> tab, select <strong>Solve</strong> and choose <code>one</code>, <code>exists</code> or <code>count</code>. The menu next to <strong>Seconds</strong> lets you select <strong>Auto</strong>, <strong>Brute force</strong> or <strong>Algebraic</strong>. Forcing Algebraic disables fallback. If the expansion limit is reached, the result is partial.</p>
-<p>To test both engines, load <strong>PalCount</strong>, leave the default requirement <code>pal = 1</code>, set the mode to <strong>count</strong>, select <strong>Compare</strong> and press <strong>F5</strong>. Expect 16 palindromes. Compare runs both engines concurrently, displays timings and checks that completed answers agree on the verdict and, when requested, the count. <strong>Race</strong> can cancel the other engine after a complete answer. These controls apply only to Bindings. Pasted JSON on the <strong>MCP call</strong> tab uses Auto, just like a connected AI client.</p>
+<p>On the <strong>Bindings</strong> tab, select <strong>Solve</strong> and choose <code>one</code>, <code>exists</code> or <code>count</code>. The menu next to <strong>Seconds</strong> offers Auto, Brute force, Base, Base fast and Extended. Forcing an engine disables fallback. A partial answer can mean that the expression grew too large.</p>
+<p>Load <strong>PalCount</strong>, leave <code>pal = 1</code>, choose <strong>count</strong>, select <strong>Compare</strong> and press <strong>F5</strong>. Expect 16 palindromes. Compare runs all four engines in sequence, each with its full time budget. It checks completed verdicts, counts and requested rows. <strong>Race</strong> starts Brute force and Extended together and can cancel the remaining work after a conclusive answer. Pasted JSON on the <strong>MCP call</strong> tab uses Auto.</p>
 </div></section>
 <section id="pal"><span class="label">04 / Counting</span><div>
 <h2>A question proposed by an agent</h2>
-<p>During a local trial, an AI agent called Luna designed <a href="https://github.com/radopers/LogicMCP/blob/v0.2.1/Language/examples/PalCount.logic">PalCount</a>. The network counts the ones in a word, tests whether it reads the same in both directions and reports its distance from a palindrome. Leading zeros matter.</p>
+<p>During a local trial, an AI agent called Luna designed <a href="https://github.com/radopers/LogicMCP/blob/v0.3.0/Language/examples/PalCount.logic">PalCount</a>. The network counts the ones in a word, tests whether it reads the same in both directions and reports its distance from a palindrome. Leading zeros matter.</p>
 <p>For example, <code>10100101</code> is already a palindrome. In <code>11000101</code>, the second and third mirror pairs disagree. Each mismatched pair needs exactly one bit flip, so the distance is two. Both words contain four ones.</p>
 <p>How many eight-bit words have exactly four ones and distance two?</p>
 <div class="call"><div class="bar"><span>03 &nbsp; / &nbsp; Count words</span><button data-copy="call2">Copy call</button></div><pre id="call2">{
@@ -208,12 +226,12 @@ for tail in combinations(range(1, 12), 4):
 <section><span class="label">06 / Reproduction</span><div>
 <h2>Run the examples locally</h2>
 <ol>
-<li>Open the <a href="https://github.com/radopers/LogicMCP/releases/tag/v0.2.1">0.2.1 release</a>. Choose the Windows workbench for manual testing or a local server for an MCP client.</li>
+<li>Open the <a href="https://github.com/radopers/LogicMCP/releases/tag/v0.3.0">0.3.0 release</a>. Choose the Windows workbench for manual testing or a local server for an MCP client.</li>
 <li>Paste any of the three calls into the workbench’s <strong>MCP call</strong> tab and press F5. With an agent, request <code>logic_help</code> first and then ask it to repeat the call.</li>
 <li>Inspect the model through <code>logic_help</code> with the example name. Change the ruler’s length bound from 11 to 10 in the complete source and rerun it. The expected complete count is zero.</li>
 </ol>
 <p class="small">The ruler figure computes pairwise differences in your browser. The solver calls are examples to run separately. The page works offline and sends no inputs to a service.</p>
-<p><a href="https://github.com/radopers/LogicMCP/blob/v0.2.1/Language/LogicMCP.md">Language specification</a> · <a href="https://github.com/radopers/LogicMCP/blob/v0.2.1/Interface/LogicMCP.md">Tool contract</a> · <a href="https://github.com/radopers/LogicMCP/tree/v0.2.1/LogicMCP.Tests">Tests</a></p>
+<p><a href="https://github.com/radopers/LogicMCP/blob/v0.3.0/Language/LogicMCP.md">Language specification</a> · <a href="https://github.com/radopers/LogicMCP/blob/v0.3.0/Interface/LogicMCP.md">Tool contract</a> · <a href="https://github.com/radopers/LogicMCP/tree/v0.3.0/LogicMCP.Tests">Tests</a></p>
 </div></section>
 </main>
 <footer><span>© 2026 Roland Adorni · MIT License</span><a href="#top">Back to top ↑</a></footer>
@@ -265,6 +283,25 @@ function draw(index) {
 }
 buttons.forEach((button,i)=>button.addEventListener('click',()=>draw(i)));
 draw(0);
+const trials = [
+  ['Ten solutions at length 25 or less. Arithmetic distances let brute force finish in under half a second.', ['Brute force','Complete','485 ms'],['Base fast','Expansion stop','8.48 ms'],['Extended','Expansion stop','18.31 ms']],
+  ['The bitmap circuit describes the same ten solutions. More gates make each batch costlier.', ['Brute force','Complete','2.14 s'],['Base fast','Expansion stop','7.88 ms'],['Extended','Expansion stop','14.41 ms']],
+  ['Two overlapping parity tests accept 1,024 words. A single transformed product makes Base fast about 244 times faster than Base. Brute force still wins on 12 bits.', ['Brute force','Complete','1.1 µs'],['Base','Complete','239.74 ms'],['Base fast','Complete','984.5 µs'],['Extended','Complete','4.1 µs']],
+  ['Only eight of 96 free bits affect two rotated byte additions. Base fast counts 87 × 2⁸⁸ matches fastest. With just the eight active bits, brute force takes 0.7 µs.', ['Brute force','Time limit','300 ms'],['Base','Complete','209.35 µs'],['Base fast','Complete','85.7 µs'],['Extended','Complete','355.7 µs']],
+  ['Exactly half of the 96-bit words have odd parity. Signed factors let Extended finish without enumerating the input space.', ['Brute force','Time limit','300 ms'],['Base','Expansion stop','23.8 ms'],['Base fast','Expansion stop','23.5 ms'],['Extended','Complete','29.8 µs']]
+];
+const benchButtons = document.querySelectorAll('#bench-controls button');
+benchButtons.forEach((button,index) => button.addEventListener('click', () => {
+  benchButtons.forEach((b,i) => b.setAttribute('aria-pressed',String(i===index)));
+  const [note,...rows] = trials[index];
+  const body = document.getElementById('bench-rows');
+  body.replaceChildren();
+  for (const fields of rows) {
+    const row = body.insertRow();
+    for (const label of fields) row.insertCell().textContent = label;
+  }
+  document.getElementById('bench-note').textContent = note;
+}));
 const parityButtons = document.querySelectorAll('#parity-settings button');
 const parityCall = document.getElementById('parity-call');
 const freeCall = parityCall.textContent;

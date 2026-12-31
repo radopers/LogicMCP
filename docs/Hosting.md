@@ -50,7 +50,7 @@ If Caddy is unavailable from your Ubuntu sources, use its [official Ubuntu insta
 
 ```bash
 domain=mcp.example.org
-release=/opt/logicmcp/0.2.1
+release=/opt/logicmcp/0.3.0
 sudo install -d -m 755 "$release"
 sudo tar --no-same-owner --no-same-permissions -xzf LogicMCP-Server-linux-x64.tar.gz -C "$release"
 sudo chmod -R go-w "$release"

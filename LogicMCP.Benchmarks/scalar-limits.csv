@@ -1,0 +1,4 @@
+case,bits,engine,budget_ms,budget_MiB,status,count,search_ms,allocated_MiB,transforms
+Pal30,30,BruteForce,30000,256,ok,32768,10053.197,0.00,0
+Pal30,30,Algebraic,30000,256,expansion,,30.447,3.41,0
+Pal30,30,Auto,30000,256,ok,32768,10023.958,3.41,0

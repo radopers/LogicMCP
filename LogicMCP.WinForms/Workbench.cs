@@ -14,7 +14,7 @@ public sealed partial class Workbench : Form
     readonly ComboBox examples = Combo(155, LogicMCP.Commands.Help.Examples.ToArray());
     readonly ComboBox tool = Combo(118, "Solve", "Evaluate", "Truth table", "Analyze", "Validate");
     readonly ComboBox mode = Combo(86, "all", "one", "exists", "count");
-    readonly ComboBox engine = Combo(126, "Auto", "Brute force", "Algebraic", "Race", "Compare");
+    readonly ComboBox engine = Combo(126, "Auto", "Brute force", "Extended", "Base", "Base fast", "Race", "Compare");
     readonly NumericUpDown pageSize = new() { Minimum = 1, Maximum = 1000, Value = 50, Width = 69, Margin = new(2, 5, 4, 2) };
     readonly NumericUpDown timeout = new() { Minimum = 1, Maximum = 300, Value = 10, Width = 64, Margin = new(2, 5, 4, 2) };
     readonly RichTextBox source = Editor(), raw = Editor(), response = Editor(true);
@@ -57,7 +57,7 @@ public sealed partial class Workbench : Form
         title.Font = new("Segoe UI Semibold", 15f);
         title.ForeColor = Color.White;
         title.Padding = new(9, 0, 8, 0);
-        var subtitle = Label("BOOLEAN NETWORK WORKBENCH    /    0.2");
+        var subtitle = Label("BOOLEAN NETWORK WORKBENCH    /    0.3");
         subtitle.ForeColor = Color.FromArgb(161, 222, 213);
         var header = Bar(title, subtitle, http);
         header.BackColor = Ink;
@@ -92,7 +92,8 @@ public sealed partial class Workbench : Form
         current.AutoSize = true;
         current.Dock = DockStyle.Fill;
         current.ForeColor = Teal;
-        tips.SetToolTip(engine, "Auto falls back to brute force. Race stops after a conclusive result. Compare times both solvers concurrently.");
+        tips.SetToolTip(engine, "Base uses direct products. Base fast can use subset transforms. Extended adds !A and xA. " +
+            "Race runs brute force and extended together. Compare checks all four in sequence, each with its own time limit.");
         tips.SetToolTip(http, "Offer the LogicMCP tools and reference on " + listener.Endpoint);
         tips.SetToolTip(watch, "Add an inspection path or constrain an output slice such as Sum[2:1].");
         tips.SetToolTip(replay, "Replay the selected assignment using the network in the editor.");
@@ -160,6 +161,7 @@ public sealed partial class Workbench : Form
     {
         summary.ForeColor = warning ? Warn : Teal;
         summary.Text = text;
+        tips.SetToolTip(summary, text);
     }
 
     void Safe(Action action)
@@ -221,4 +223,3 @@ public sealed partial class Workbench : Form
         }
     }
 }
-

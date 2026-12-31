@@ -35,5 +35,6 @@
   <Project Path="LogicMCP.Hosting/LogicMCP.Hosting.csproj" />
   <Project Path="LogicMCP.Server/LogicMCP.Server.csproj" />
   <Project Path="LogicMCP.WinForms/LogicMCP.WinForms.csproj" />
+  <Project Path="LogicMCP.Benchmarks/LogicMCP.Benchmarks.csproj" />
   <Project Path="LogicMCP.Tests/LogicMCP.Tests.csproj" />
 </Solution>
